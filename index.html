@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Hot sauce 3D concept</title>
+  <meta name="description" content="An unofficial 3D website concept for Cholula Original hot sauce.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23c5180f'/%3E%3Cpath d='M16 5c5 7 7 10 7 14a7 7 0 0 1-14 0c0-4 2-7 7-14z' fill='%23ffc21f'/%3E%3C/svg%3E">
+  <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#6f0709">
+</head>
+<body>
+  <a class="skip" href="#inside">Skip the 3D intro</a>
+  <!-- 3D scene, with a still picture for devices that can't run it -->
+  <div id="stage" aria-hidden="true"><canvas id="c"></canvas><img id="poster" alt=""></div>
+  <div id="loader" role="status"><span class="drop"><i></i></span><span class="sr">Loading the bottle</span></div>
+
+  <!-- Menu, stays at the top -->
+  <header>
+    <a class="name" href="#top">Cholula Original</a>
+    <span class="tag">Unofficial concept</span>
+    <nav aria-label="Main"><a href="#bottle">The bottle</a><a href="#inside">Inside</a><a href="#eat">Put it on</a></nav>
+  </header>
+
+  <main>
+    <!-- Scroll scenes: the text for each one, the 3D happens behind -->
+    <div id="track">
+      <section class="stop hero" id="top"><div class="pin"><div class="copy left">
+        <h1>Shake<br>it on.</h1>
+        <p>Cholula Original hot sauce, with arbol and piquin peppers under a wooden cap.</p>
+        <div class="row"><a class="btn" href="#bottle">See the bottle</a><a class="btn line" href="#inside">What’s inside</a></div>
+      </div></div></section>
+
+      <section class="stop" id="bottle"><div class="pin"><div class="copy right">
+        <h2>Pop<br>the top.</h2>
+        <p>You know it from across the table. A turned wooden ball on a glass neck, and a shaker underneath.</p>
+      </div></div></section>
+
+      <section class="stop"><div class="pin"><div class="copy left">
+        <h2>Two<br>peppers.</h2>
+        <p>Arbol is the long, slim one. Piquin is the tiny one. They go in together with garlic and spices.</p>
+      </div></div></section>
+
+      <section class="stop"><div class="pin"><div class="copy right">
+        <h2>Medium<br>heat.</h2>
+        <p>Enough fire to notice, with room left to taste your food.</p>
+        <dl><div><dt>Peppers</dt><dd>Arbol, piquin</dd></div><div><dt>Heat</dt><dd>Medium</dd></div><div><dt>Bottle</dt><dd>150 ml</dd></div></dl>
+      </div></div></section>
+
+      <section class="stop lineup"><div class="pin"><h2>One for every table.</h2></div></section>
+    </div>
+
+    <!-- Everything after the 3D part -->
+    <div id="after">
+      <section class="inside" id="inside">
+        <div class="wrap two">
+          <figure><img id="still-a" alt="Cholula Original bottle lying among red and green chillies" loading="lazy"></figure>
+          <div>
+            <h2>What’s inside</h2>
+            <ol id="ingredients"></ol>
+            <p class="small">Ingredients as listed by McCormick for the 5 fl oz bottle.</p>
+          </div>
+        </div>
+      </section>
+
+      <section class="eat" id="eat">
+        <div class="wrap">
+          <h2>Put it on</h2>
+          <ul id="foods"></ul>
+        </div>
+      </section>
+
+      <section class="macro"><img id="still-b" alt="Close view of the open bottle neck with drops of sauce in the air" loading="lazy"></section>
+
+      <section class="end">
+        <div class="wrap">
+          <h2>Go on,<br>shake it.</h2>
+          <a class="btn dark" href="#top">Back to the bottle</a>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <!-- Footer, with the note that this isn't an official site -->
+  <footer><div class="wrap">
+    <p class="name">Cholula Original</p>
+    <p>This is an unofficial design concept. It is not made by, endorsed by or connected to Cholula or McCormick, and nothing is for sale here. The Cholula name and label belong to their owner.</p>
+  </div></footer>
+  <script type="module" src="/src/main.ts"></script>
+</body>
+</html>

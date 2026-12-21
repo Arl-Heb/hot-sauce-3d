@@ -1,0 +1,145 @@
+import * as THREE from 'three'
+import labelUrl from './assets/label.webp'
+import neckUrl from './assets/neck.webp'
+import woodUrl from './assets/wood.webp'
+import sauceUrl from './assets/sauce.webp'
+
+// All the sizes here were traced off a photo of the bottle, so 1 unit = 400
+// pixels in that photo. That's why the numbers look so random
+const v = (x: number, y: number) => new THREE.Vector2(x, y)
+
+// The side of the bottle from the base up to the neck, as [radius, height]
+const SHOULDER: [number, number][] = [
+  [0.3625, -1.0], [0.3625, 0.1], [0.361, 0.17], [0.354, 0.23], [0.337, 0.29], [0.309, 0.345], [0.275, 0.395],
+  [0.245, 0.445], [0.224, 0.495], [0.2125, 0.54], [0.2075, 0.6], [0.197, 0.82], [0.1865, 1.0],
+]
+
+// Rounds off the traced outline. Without this you can see little kinks where
+// the light runs over the shoulder of the bottle
+function smooth(pts: [number, number][], n: number) {
+  const c = new THREE.CatmullRomCurve3(pts.map(([x, y]) => new THREE.Vector3(x, y, 0)), false, 'centripetal')
+  return c.getPoints(n).map((p) => v(p.x, p.y))
+}
+
+export type Kit = ReturnType<typeof makeKit>
+
+// Loads the four images and reports progress for the loading drop
+export async function loadTextures(maxAniso: number, onProgress: (k: number) => void) {
+  const loader = new THREE.TextureLoader()
+  let done = 0
+  const load = async (url: string) => {
+    const t = await loader.loadAsync(url)
+    t.colorSpace = THREE.SRGBColorSpace
+    t.anisotropy = maxAniso
+    t.wrapS = t.wrapT = THREE.RepeatWrapping
+    onProgress(++done / 4)
+    return t
+  }
+  const [label, neck, wood, sauce] = await Promise.all([labelUrl, neckUrl, woodUrl, sauceUrl].map(load))
+  return { label, neck, wood, sauce }
+}
+
+// Builds the shapes and materials once so every bottle can share them
+export function makeKit(tex: Awaited<ReturnType<typeof loadTextures>>, high: boolean) {
+  const seg = high ? 128 : 64
+  const wall = smooth(SHOULDER, high ? 72 : 36)
+
+  const glassPts = [
+    v(0.0001, -1.445), v(0.2, -1.45), v(0.27, -1.47), v(0.3, -1.4875), v(0.325, -1.4845), v(0.345, -1.472), v(0.357, -1.45), v(0.363, -1.42),
+    v(0.3645, -1.38), v(0.3642, -1.3), v(0.3625, -1.2), ...wall,
+    // Glass ring under the cap, then the lip that the cap sits over
+    v(0.1862, 1.035), v(0.19, 1.044), v(0.198, 1.05), v(0.202, 1.062), v(0.2, 1.076), v(0.19, 1.085), v(0.17, 1.092),
+    v(0.158, 1.1), v(0.15, 1.115), v(0.15, 1.17), v(0.148, 1.183), v(0.142, 1.19), v(0.132, 1.19), v(0.126, 1.183), v(0.124, 1.17), v(0.124, 1.0),
+  ]
+  // The sauce is the same shape as the glass, just slightly smaller
+  const inset = 0.017
+  const saucePts = [
+    v(0.0001, -1.405), v(0.27, -1.41), v(0.32, -1.4), v(0.34, -1.375), v(0.3465, -1.34),
+    ...wall.map((p) => v(p.x - inset, p.y)), v(0.168, 1.01), ...(high ? [] : [v(0.15, 1.05), v(0.138, 1.09), v(0.138, 1.165)]), v(0.0001, high ? 1.0 : 1.17),
+  ]
+
+  // Wooden cap: a ball with a flat top and bottom, hollowed out underneath
+  const cap: THREE.Vector2[] = [v(0.0001, 0.02), v(0.13, 0.02), v(0.152, 0.01), v(0.154, -0.172), v(0.158, -0.177)]
+  for (let i = 0; i <= 40; i++) {
+    const a = -0.72 + (i / 40) * (Math.PI / 2 + 0.72)
+    const e = 2 / 2.35
+    const c = Math.cos(a), s = Math.sin(a)
+    cap.push(v(Math.max(0.0001, 0.2135 * Math.pow(Math.max(0, c), e)), (s < 0 ? -0.25 : 0.187) * Math.pow(Math.abs(s), e)))
+  }
+  const capGeo = new THREE.LatheGeometry(cap, seg)
+  {
+    // Run the wood grain straight through the ball like real timber, instead of
+    // wrapping it around like a sticker
+    const p = capGeo.attributes.position, uv = capGeo.attributes.uv
+    for (let i = 0; i < p.count; i++) uv.setXY(i, p.getX(i) * 1.7 + 0.5, (p.getY(i) + p.getZ(i)) * 1.1 + 0.5)
+  }
+  // The white plastic shaker bit you see once the cap is off
+  const insertGeo = new THREE.LatheGeometry([v(0.022, 1.1), v(0.022, 1.2), v(0.027, 1.206), v(0.05, 1.206), v(0.06, 1.2), v(0.112, 1.2), v(0.132, 1.206), v(0.143, 1.205), v(0.147, 1.198), v(0.147, 1.188)], seg)
+
+  // Labels are just thin sleeves sitting a hair outside the glass
+  const strip = (r0: number, y0: number, r1: number, y1: number, turn: number) => {
+    const g = new THREE.LatheGeometry([v(r0, y0), v(r1, y1)], seg)
+    g.rotateY(turn)
+    return g
+  }
+
+  const geo = {
+    glass: new THREE.LatheGeometry(glassPts, seg),
+    sauce: new THREE.LatheGeometry(saucePts, seg),
+    cap: capGeo,
+    insert: insertGeo,
+    label: strip(0.3662, -1.275, 0.3645, 0.1675, Math.PI),
+    neck: strip(0.2125, 0.5375, 0.1872, 1.0375, -Math.PI / 2),
+  }
+  // Repeat the sauce texture so the little flecks stay small
+  tex.sauce.repeat.set(3, 3)
+
+  const paper = { roughness: 0.42, clearcoat: 0.35, clearcoatRoughness: 0.32, envMapIntensity: 0.75 }
+  // Real refraction looks best but it draws the scene twice, so only bigger
+  // screens get it
+  const glass = high
+    ? new THREE.MeshPhysicalMaterial({ color: '#ffffff', transmission: 1, thickness: 0.06, ior: 1.5, roughness: 0.02, specularIntensity: 1, envMapIntensity: 1.7, attenuationColor: new THREE.Color('#e9f2ea'), attenuationDistance: 1.4 })
+    : new THREE.MeshPhysicalMaterial({ color: '#3a2a24', transparent: true, roughness: 0.03, clearcoat: 1, clearcoatRoughness: 0.02, envMapIntensity: 1.6, depthWrite: false })
+  const mat = {
+    glass,
+    sauce: new THREE.MeshPhysicalMaterial({ map: tex.sauce, color: '#d8a898', roughness: 0.45, clearcoat: high ? 0 : 0.9, clearcoatRoughness: 0.05, emissive: '#6a1203', emissiveIntensity: 0.2, envMapIntensity: 0.5 }),
+    cap: new THREE.MeshPhysicalMaterial({ map: tex.wood, bumpMap: tex.wood, bumpScale: 0.35, roughness: 0.62, sheen: 0.25, sheenRoughness: 0.6, sheenColor: new THREE.Color('#fff0d8'), envMapIntensity: 0.8 }),
+    insert: new THREE.MeshPhysicalMaterial({ color: '#f5f1e8', roughness: 0.35, clearcoat: 0.4, side: THREE.DoubleSide }),
+    label: new THREE.MeshPhysicalMaterial({ map: tex.label, alphaTest: 0.5, ...paper }),
+    neck: new THREE.MeshPhysicalMaterial({ map: tex.neck, ...paper }),
+  }
+  // Cheaper glass for phones: see-through front on, brighter at the edges and
+  // wherever a light reflects
+  if (!high) glass.onBeforeCompile = (sh) => {
+    sh.fragmentShader = sh.fragmentShader.replace('#include <dithering_fragment>', `#include <dithering_fragment>
+      float rimK = pow(1.0 - clamp(abs(dot(normalize(vViewPosition), normal)), 0.0, 1.0), 3.0);
+      float lum = max(max(gl_FragColor.r, gl_FragColor.g), gl_FragColor.b);
+      gl_FragColor.a = clamp(0.07 + rimK * 0.4 + smoothstep(0.62, 1.0, lum) * 0.6, 0.0, 1.0);`)
+  }
+  // Darken the sauce towards the sides, since you're looking through more of it
+  mat.sauce.onBeforeCompile = (sh) => {
+    sh.fragmentShader = sh.fragmentShader.replace('#include <opaque_fragment>', `
+      float facing = clamp(dot(normalize(vViewPosition), normal), 0.0, 1.0);
+      outgoingLight *= mix(vec3(0.34, 0.2, 0.16), vec3(1.0), smoothstep(0.0, 0.75, facing));
+      #include <opaque_fragment>`)
+  }
+  return { geo, mat }
+}
+
+// Puts one bottle together. The cap is its own group so it can fly off
+export function makeBottle(kit: Kit) {
+  const g = new THREE.Group()
+  const cap = new THREE.Group()
+  const m = (k: keyof Kit['geo'], order = 0) => {
+    const mesh = new THREE.Mesh(kit.geo[k], kit.mat[k])
+    mesh.renderOrder = order
+    mesh.castShadow = k !== 'glass' && k !== 'sauce'
+    mesh.receiveShadow = k !== 'glass'
+    return mesh
+  }
+  g.add(m('sauce'), m('glass', 2), m('label', 3), m('neck', 3), m('insert'))
+  cap.add(m('cap'))
+  cap.position.y = 1.3
+  g.add(cap)
+  return { group: g, cap }
+}
