@@ -126,7 +126,11 @@ test.describe('getting around', () => {
     const links = isPhone(page) ? '#menu nav a' : '.links a'
     for (const hash of ['#eat', '#inside', '#heat', '#bottle']) {
       // The menu hides on the way down, so nudge up to bring it back like a person would
-      await page.evaluate(() => scrollBy(0, -120)); await expect(page.locator('header')).not.toHaveClass(/away/)
+      // The last glide can still be finishing, so keep trying until it sticks
+      await expect(async () => {
+        await page.evaluate(() => scrollBy(0, -120))
+        await expect(page.locator('header')).not.toHaveClass(/away/, { timeout: 1000 })
+      }).toPass()
       if (isPhone(page)) await page.locator('.menu-button').click()
       await page.locator(`${links}[href="${hash}"]`).click()
       await expect.poll(() => page.locator(hash).evaluate((e) => Math.abs(Math.round(e.getBoundingClientRect().top))), { timeout: 15_000 }).toBeLessThanOrEqual(2)
@@ -134,6 +138,17 @@ test.describe('getting around', () => {
     }
     // Every link on the page has to point at something real
     expect(await page.locator('a[href^="#"]').evaluateAll((l) => l.filter((a) => !document.querySelector((a as HTMLAnchorElement).hash)).length)).toBe(0)
+  })
+
+  test('a link still lands right if you scroll just as the last glide ends', async ({ page }) => {
+    await page.goto('/?tier=none'); await flat(page)
+    const off = (id: string) => page.locator(id).evaluate((e) => Math.abs(Math.round(e.getBoundingClientRect().top)))
+    for (const nudge of [-40, -120, 90]) {
+      await page.evaluate(() => document.querySelector<HTMLElement>('.links a[href="#inside"]')!.click())
+      await expect.poll(() => off('#inside'), { timeout: 15_000 }).toBeLessThanOrEqual(1)
+      await page.evaluate((n) => { scrollBy(0, n); document.querySelector<HTMLElement>('.links a[href="#eat"]')!.click() }, nudge)
+      await expect.poll(() => off('#eat'), { timeout: 15_000 }).toBeLessThanOrEqual(2)
+    }
   })
 
   test('phone menu works by tap and keyboard', async ({ page }) => {

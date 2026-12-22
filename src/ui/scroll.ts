@@ -86,7 +86,11 @@ export function makeScroll(opts: { calm: MediaQueryList; onChange: () => void })
   const goTo = (target: HTMLElement, jump = false, then?: () => void) => {
     const focus = () => { target.tabIndex = -1; target.focus({ preventScroll: true }) } // so the keyboard carries on from here
     if (!lenis) { target.scrollIntoView(); focus(); then?.(); return }
-    lenis.scrollTo(target, { immediate: jump, force: true, duration: 1.8, easing: (k) => (k < 0.5 ? 8 * k ** 4 : 1 - (-2 * k + 2) ** 4 / 2), onComplete: () => then?.() })
+    // Lenis can miss a scroll that lands on the same frame as its last one, and then
+    // it glides from the wrong place. So tell it where the page really is first
+    const from = scrollY, to = target.getBoundingClientRect().top + from
+    lenis.scrollTo(from, { immediate: true, force: true })
+    lenis.scrollTo(to, { immediate: jump, force: true, duration: 1.8, easing: (k) => (k < 0.5 ? 8 * k ** 4 : 1 - (-2 * k + 2) ** 4 / 2), onComplete: () => then?.() })
     focus(); opts.onChange()
   }
   // Menu links glide to their section
