@@ -4,8 +4,8 @@
   "description": "An unofficial 3D design concept",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#ffc21f",
-  "theme_color": "#ffc21f",
+  "background_color": "#64060a",
+  "theme_color": "#64060a",
   "icons": [
     {
       "src": "/icon-192.png",

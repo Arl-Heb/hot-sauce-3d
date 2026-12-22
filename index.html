@@ -7,7 +7,7 @@
   <meta name="description" content="An unofficial 3D design concept for Cholula Original hot sauce. Turn the bottle, pop the wooden cap, meet the peppers and see where it sits on the heat scale.">
   <!-- Personal project using a real brand, so search engines are asked to leave it out -->
   <meta name="robots" content="noindex">
-  <meta name="theme-color" content="#ffc21f">
+  <meta name="theme-color" content="#64060a">
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   <link rel="icon" href="/icon-192.png" sizes="192x192" type="image/png">
   <link rel="apple-touch-icon" href="/apple-touch-icon.png">
@@ -30,20 +30,13 @@
     <canvas id="c"></canvas>
     <picture><source media="(max-aspect-ratio: 85/100)" srcset="/src/assets/poster-tall.webp"><img id="poster" src="/src/assets/poster.webp" alt="" width="1600" height="900" loading="lazy"></picture>
   </div>
-  <!-- Splash screen: an empty bottle that gets shaken and fills up as things load -->
+  <!-- Just a little flame that grows as things load -->
   <div id="loader" role="status">
-    <b aria-hidden="true">Shake</b>
-    <div class="shaker" aria-hidden="true">
-      <svg viewBox="0 0 120 330"><path fill="#fff3dc" d="M43 58H77V118C77 146 110 146 110 182V308A14 14 0 0 1 96 322H24A14 14 0 0 1 10 308V182C10 146 43 146 43 118Z"/></svg>
-      <div class="sauce"><i></i></div>
-      <svg viewBox="0 0 120 330">
-        <path fill="none" stroke="#1f0705" stroke-width="5" stroke-linejoin="round" d="M43 58H77V118C77 146 110 146 110 182V308A14 14 0 0 1 96 322H24A14 14 0 0 1 10 308V182C10 146 43 146 43 118Z"/>
-        <path fill="#d9a566" stroke="#1f0705" stroke-width="5" stroke-linejoin="round" d="M42 60C24 44 28 4 60 4S96 44 78 60Z"/>
-        <path fill="#fff3dc" stroke="#1f0705" stroke-width="4" d="M28 192H92L102 202V290L92 300H28L18 290V202Z"/>
-        <path fill="#c5180f" d="M60 214c14 19 20 28 20 40a20 20 0 0 1-40 0c0-12 6-21 20-40z"/>
-      </svg>
-    </div>
-    <b aria-hidden="true">it on.</b>
+    <svg class="flame" viewBox="0 0 64 84" aria-hidden="true">
+      <path fill="#e0301a" d="M35 2C38 17 58 27 58 53C58 71 46 82 32 82S6 71 6 53C6 41 12 34 17 25C19 31 21 34 25 36C24 23 27 11 35 2Z"/>
+      <path fill="#ff8a1c" d="M35 27C37 37 49 43 49 58C49 72 41 82 32 82S15 73 15 60C15 52 19 47 22 42C24 46 26 48 29 49C28 41 30 33 35 27Z"/>
+      <path fill="#ffc21f" d="M33 50C35 56 41 60 41 68C41 77 37 82 32 82S23 77 23 69C23 61 30 57 33 50Z"/>
+    </svg>
     <span class="sr">Loading the 3D bottle</span>
   </div>
 
