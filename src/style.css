@@ -36,13 +36,15 @@ p { margin: 0; text-wrap: pretty; }
 .flat .needs-3d { display: none !important; }
 /* loading drop that fills up with sauce. the animation clears it even if the scripts never turn up */
 #loader { position: fixed; inset: 0; z-index: 20; display: grid; place-items: center; background: var(--deep); transition: opacity .6s, visibility .6s; animation: give-up 0s 24s forwards; }
-.live #loader, .flat #loader { opacity: 0; visibility: hidden; }
+.live #loader, .flat #loader { opacity: 0; visibility: hidden; pointer-events: none; }
 @keyframes give-up { to { visibility: hidden; opacity: 0; } }
 .drop { width: 54px; height: 54px; border-radius: 4px 50% 50% 50%; rotate: 45deg; background: rgba(255, 243, 220, .16); overflow: hidden; display: block; }
 .drop i { display: block; width: 145%; height: 145%; margin: -22%; rotate: -45deg; background: linear-gradient(var(--yellow) 0 0) bottom / 100% calc(var(--k, 0) * 100%) no-repeat; }
 
 /* menu */
-header { position: fixed; z-index: 10; inset: 0 0 auto; display: flex; align-items: center; gap: 16px; padding: max(18px, env(safe-area-inset-top)) var(--gut) 18px; transition: color .3s; pointer-events: none; }
+header { position: fixed; z-index: 10; inset: 0 0 auto; display: flex; align-items: center; gap: 16px; padding: max(18px, env(safe-area-inset-top)) var(--gut) 18px; transition: color .3s, translate .4s var(--ease); pointer-events: none; }
+/* tucks itself away while you read down the page, and comes back when you scroll up */
+header.away:not(:focus-within) { translate: 0 -110%; }
 header > * { pointer-events: auto; }
 header.ink { color: var(--ember); }
 /* padding makes it easier to tap, the margin stops it moving anything */
@@ -190,7 +192,7 @@ footer .wrap { display: grid; grid-template-columns: auto minmax(0, 64ch); justi
   .lineup .pin { padding-top: 92px; }
   .lineup h2 { font-size: clamp(28px, 7.6vw, 60px); }
   .macro img { height: 118vw; object-position: 88% 50%; }
-  .macro .wrap { background: linear-gradient(transparent 45%, rgba(31, 7, 5, .8)); }
+  .macro .wrap { background: linear-gradient(transparent 35%, rgba(31, 7, 5, .92) 78%); }
   .macro .wrap > div { width: 100%; gap: 12px; }
 }
 /* phones and small tablets */
@@ -203,7 +205,8 @@ footer .wrap { display: grid; grid-template-columns: auto minmax(0, 64ch); justi
   .two { grid-template-columns: 1fr; }
   figure { position: static; }
   figure img { aspect-ratio: 1; }
-  #foods li { padding-block: 9px; }
+  #foods li { padding-block: 9px; flex-direction: column; }
+  .inside { padding-top: 26px; }
   footer .wrap { grid-template-columns: 1fr; }
 }
 /* little phones */

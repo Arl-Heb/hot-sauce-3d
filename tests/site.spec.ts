@@ -70,6 +70,7 @@ test.describe('with 3D', () => {
     await grab.focus()
     await page.keyboard.press('ArrowRight'); await page.keyboard.press('ArrowRight')
     await expect(grab).toHaveAttribute('aria-valuenow', '60')
+    await expect(page.locator('#loader')).toBeHidden()
     const b = (await grab.boundingBox())!, x = b.x + b.width / 2, y = b.y + b.height * 0.45
     await page.mouse.move(x, y); await page.mouse.down()
     await page.mouse.move(x + 60, y, { steps: 6 }); await page.waitForTimeout(200); await page.mouse.up()
@@ -87,6 +88,7 @@ test.describe('with 3D', () => {
     await arbol.click(); await expect(piquin).toHaveAttribute('aria-pressed', 'false')
     await arbol.click(); await expect(page.locator('#pepper-note')).toContainText('go in together')
     await scene(page, 3.05)
+    await expect(page.locator('#heat-range')).toBeVisible()
     await page.locator('#heat-range').focus(); await page.keyboard.press('ArrowRight')
     await expect(page.locator('#heat-out')).toContainText('Jalapeño')
     await expect(page.locator('#heat-range')).toHaveAttribute('aria-valuetext', /Jalapeño/)
@@ -118,6 +120,8 @@ test.describe('getting around', () => {
     await page.goto('/?tier=none'); await flat(page)
     const links = isPhone(page) ? '#menu nav a' : '.links a'
     for (const hash of ['#eat', '#inside', '#heat', '#bottle']) {
+      // The menu hides on the way down, so nudge up to bring it back like a person would
+      await page.evaluate(() => scrollBy(0, -120)); await expect(page.locator('header')).not.toHaveClass(/away/)
       if (isPhone(page)) await page.locator('.menu-button').click()
       await page.locator(`${links}[href="${hash}"]`).click()
       await expect.poll(() => page.locator(hash).evaluate((e) => Math.abs(Math.round(e.getBoundingClientRect().top))), { timeout: 15_000 }).toBeLessThanOrEqual(2)
@@ -145,6 +149,13 @@ test.describe('getting around', () => {
     await expect(page.locator('.skip')).toBeFocused()
     await page.keyboard.press('Enter')
     await expect.poll(() => page.locator('#inside').evaluate((e) => Math.abs(Math.round(e.getBoundingClientRect().top)))).toBeLessThanOrEqual(2)
+  })
+
+  test('menu hides going down the page and comes back going up', async ({ page }) => {
+    await page.goto('/?tier=none'); await flat(page)
+    const top = () => page.locator('header').evaluate((e) => Math.round(e.getBoundingClientRect().bottom))
+    await page.evaluate(() => scrollTo(0, document.getElementById('eat')!.offsetTop + 9000)); await expect.poll(top).toBeLessThanOrEqual(0)
+    await page.evaluate(() => scrollBy(0, -200)); await expect.poll(top).toBeGreaterThan(40)
   })
 
   test('ingredients open one at a time', async ({ page }) => {
