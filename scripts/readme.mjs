@@ -140,7 +140,6 @@ function smallPrint(x, y, w, stats, phone) {
     ['CONTAINS', `${stats.models === 0 ? 'No 3D model files' : `${stats.models} 3D model files`}. May contain traces of smooth scrolling.`],
     ['BEST SERVED', 'On a fast graphics card. Still works on a slow one.'],
     ['STORAGE', 'Scroll back up and it all plays in reverse.'],
-    ['DISCLAIMER', 'An unofficial design concept. Not made by, endorsed by or connected to Cholula or McCormick, and nothing is for sale.'],
   ];
   notes.forEach(([name, words], i) => {
     at += size + 6;
@@ -210,7 +209,11 @@ function picture(w, phone, stats) {
     ? smallPrint(pad, top + table.height + 6, colW, stats, phone)
     : print;
   const button = phone ? 56 : 0;        // on a phone the try it button goes at the bottom
-  const h = (phone ? top + table.height + 6 + printed.height + button : top + Math.max(table.height, printed.height + 6)) + pad;
+  // The disclaimer runs along the bottom, under both the heat bar and the barcode
+  const size = phone ? 10.5 : 12;
+  const warning = wrap('Unofficial design concept. Not associated with, made by or endorsed by Cholula or McCormick. Nothing is for sale.', Math.floor((w - pad * 2) / (size * 0.54)));
+  const foot = 22 + warning.length * (size + 5);
+  const h = (phone ? top + table.height + 6 + printed.height : top + Math.max(table.height, printed.height + 6)) + foot + button + pad;
   const out = [];
 
   out.push(`<defs><linearGradient id="ramp"><stop offset="0" stop-color="#7fa33a"/><stop offset=".3" stop-color="${C.yellow}"/><stop offset=".65" stop-color="#ff7a1a"/><stop offset="1" stop-color="${C.red}"/></linearGradient>`
@@ -230,8 +233,11 @@ function picture(w, phone, stats) {
   if (phone) out.push(`<text class="plain" x="${pad}" y="68" font-size="10.5" font-weight="700" fill="${C.yellow}" letter-spacing="1.2">HOT SAUCE 3D, A SCROLL-THROUGH 3D WEBSITE</text>`);
 
   out.push(table.body, printed.body);
+  const footY = h - pad - button - foot + 12;
+  out.push(rect(pad, footY, w - pad * 2, 2, C.ember));
+  warning.forEach((line, i) => out.push(plain(w / 2, footY + 22 + i * (size + 5), line, size, 700, 'middle')));
   if (phone) out.push(tryIt(pad, h - pad - 42, colW, 42));
-  if (!phone) out.push(rect(pad + colW + 21, top + 14, 2, h - top - pad - 14, C.ember, 'opacity=".25"'));
+  if (!phone) out.push(rect(pad + colW + 21, top + 14, 2, h - top - pad - foot - 14, C.ember, 'opacity=".25"'));
   out.push(`<rect x="${edge / 2}" y="${edge / 2}" width="${w - edge}" height="${n(h - edge)}" rx="14" fill="none" stroke="${C.ember}" stroke-width="${edge}"/>`);
 
   const title = `Sauce Facts for Hot Sauce 3D: ${stats.scenes} scenes per scroll, ${stats.lines} lines of TypeScript, ${stats.toys} things you can play with, ${stats.tests} tests, ${stats.browsers} browsers tested, ${stats.commits} commits, ${stats.models} 3D model files. Made with TypeScript, Vite, Three.js, Lenis and Playwright.`;
