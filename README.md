@@ -22,30 +22,6 @@ They all work with a mouse, a finger or the arrow keys.
 
 Built with TypeScript, Vite, Three.js and Lenis (for smooth wheel scrolling). The bottle shape is traced from a product photo and the label is unwrapped from it. The peppers, garlic, sauce and lighting are all made in code, so there are no 3D model files to download.
 
-## Running it
-
-```bash
-npm install
-npm run dev
-```
-
-Then open the address Vite prints (usually http://localhost:5173).
-
-`npm run build` makes the normal version for hosting. `npm run build:single` packs the whole site into one file, `dist-single/index.html`, which opens with a double click.
-
-## The label at the top
-
-`npm run readme` redraws the label in `readme/` and recounts its numbers from the code and the git history. Run it after adding scenes or tests so it stays right. The headline font, Holtwood One SC, is packed into the picture so it shows the same everywhere.
-
-## Where things are
-
-- `src/config.ts` - start here. One row per scene, plus colours and speed limits
-- `src/main.ts` - loads the 3D, runs the one loop everything shares, and handles things going wrong
-- `src/three/stage.ts` - puts the scene together and works out each frame
-- `src/three/` - the bottle, sauce, peppers, headline, background and studio lights
-- `src/ui/` - scrolling, dragging, the phone menu, the things you can play with, and the quality control
-- `index.html` and `src/style.css` - the words and layout
-
 ## How it stays smooth
 
 - Every frame is worked out from the scroll position alone, so scrolling back up plays it all in reverse
@@ -57,6 +33,29 @@ Then open the address Vite prints (usually http://localhost:5173).
 
 Add `?tier=high`, `?tier=low` or `?tier=none` to the address to force one version.
 
+<details>
+<summary><b>For developers</b>: running it, where things are, tests and the README label</summary>
+
+## Running it
+
+```bash
+npm install
+npm run dev
+```
+
+Then open the address Vite prints (usually http://localhost:5173).
+
+`npm run build` makes the normal version for hosting. `npm run build:single` packs the whole site into one file, `dist-single/index.html`, which opens with a double click.
+
+## Where things are
+
+- `src/config.ts` - start here. One row per scene, plus colours and speed limits
+- `src/main.ts` - loads the 3D, runs the one loop everything shares, and handles things going wrong
+- `src/three/stage.ts` - puts the scene together and works out each frame
+- `src/three/` - the bottle, sauce, peppers, headline, background and studio lights
+- `src/ui/` - scrolling, dragging, the phone menu, the things you can play with, and the quality control
+- `index.html` and `src/style.css` - the words and layout
+
 ## Tests
 
 ```bash
@@ -65,3 +64,8 @@ npm test
 ```
 
 They cover loading, scrolling, the menu, keyboard use, small and huge screens, reduced motion, and what happens when the 3D fails. GitHub runs them in Chromium, Firefox and WebKit on every push.
+## The label at the top
+
+`npm run readme` redraws the label in `readme/` and recounts its numbers from the code and the git history. Run it after adding scenes or tests so it stays right. The headline font, Holtwood One SC, is packed into the picture so it shows the same everywhere.
+
+</details>
