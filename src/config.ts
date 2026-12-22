@@ -28,13 +28,20 @@ export const COLOURS = {
 // 'high' gets real refraction and shadows. 'low' gets lighter shapes and simple glass
 export type Tier = 'high' | 'low'
 
+// Screens that always get the light version. The build uses this too, so phones can
+// start downloading their smaller pictures before any code has run
+export const SMALL = '(max-width: 699.98px), (max-height: 699.98px), (pointer: coarse) and (max-width: 1099.98px)'
+
 export const BUDGET = {
   // The canvas never draws more pixels than this, whatever the screen size. Going
   // past it is barely visible but costs a lot on big or very sharp screens
-  pixels: { high: 3_000_000, low: 1_300_000 },
-  density: { high: 2, low: 1.75 },
+  pixels: { high: 3_000_000, low: 1_100_000 },
+  density: { high: 2, low: 1.6 },
   // Resolution steps the site moves through when a device struggles or recovers
   steps: [1, 0.85, 0.72, 0.6],
+  // Phones drop to this many frames a second when nobody is touching them. The slow
+  // floating looks the same and the battery lasts a lot longer
+  restFps: 30,
   // Give up on the 3D after this long and show the still picture
   loadTimeout: 20_000,
 }

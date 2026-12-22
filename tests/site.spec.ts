@@ -195,6 +195,17 @@ test.describe('when things go wrong', () => {
     await expect(page.locator('#grab')).toBeHidden()
     expect(bad).toEqual([])
   })
+  test('small screens only download the small pictures', async ({ page }) => {
+    const got: string[] = []
+    page.on('request', (r) => { if (/webp/.test(r.url())) got.push(r.url().split('/').pop()!) })
+    await page.setViewportSize({ width: 412, height: 915 })
+    await page.goto('/'); await live(page)
+    for (const name of ['label', 'neck', 'wood', 'sauce']) {
+      const mine = got.filter((u) => u.startsWith(name))
+      expect(mine.length, name).toBeGreaterThan(0)
+      expect(mine.every((u) => u.startsWith(name + '-small')), name).toBe(true)
+    }
+  })
   test('a missing texture falls back to the picture', async ({ page }) => {
     await page.route(/label.*webp/, (r) => r.abort())
     await page.goto('/?tier=low'); await flat(page)

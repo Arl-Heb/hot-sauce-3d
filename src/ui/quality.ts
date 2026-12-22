@@ -1,4 +1,4 @@
-import type { Tier } from '../config'
+import { SMALL, type Tier } from '../config.ts'
 
 // Decides which version of the 3D to load. Real graphics cards say who they are,
 // so ask, instead of guessing from the screen size alone
@@ -8,15 +8,17 @@ export function pickTier(): Tier | 'none' {
   if (forced === 'high' || forced === 'low' || forced === 'none') return forced
   const gl = document.createElement('canvas').getContext('webgl2')
   if (!gl) return 'none'
+  // Browsers only allow so many of these at once, so give it straight back when done
+  const done = () => gl.getExtension('WEBGL_lose_context')?.loseContext()
+  // Small screens get the light version whatever card they have, so no need to ask
+  if (matchMedia(SMALL).matches) { done(); return 'low' }
   const info = gl.getExtension('WEBGL_debug_renderer_info')
   const card = String(gl.getParameter(info ? info.UNMASKED_RENDERER_WEBGL : gl.RENDERER))
   const textures = gl.getParameter(gl.MAX_TEXTURE_SIZE) as number
-  // Browsers only allow so many of these at once, so give it straight back
-  gl.getExtension('WEBGL_lose_context')?.loseContext()
+  done()
   const memory = (navigator as Navigator & { deviceMemory?: number }).deviceMemory ?? 8
   const weak = /swiftshader|llvmpipe|software|basic render|mali|adreno|powervr|apple a\d/i.test(card)
-  const small = Math.min(innerWidth, innerHeight) < 700 || matchMedia('(pointer: coarse)').matches && innerWidth < 1100
-  return weak || small || memory <= 4 || (navigator.hardwareConcurrency ?? 8) <= 4 || textures < 8192 ? 'low' : 'high'
+  return weak || memory <= 4 || (navigator.hardwareConcurrency ?? 8) <= 4 || textures < 8192 ? 'low' : 'high'
 }
 
 // Watches how long frames take and says when to change the resolution. It's
@@ -43,7 +45,9 @@ export class Quality {
     if (this.#frames < 45) return
     // Changing size costs a frame, so wait for a pause unless it's really bad
     if ((this.#avg > 0.021 && resting) || this.#avg > 0.034) {
-      if (this.step < this.#steps.length - 1) return this.#go(this.step + 1)
+      // Really struggling, so skip a step instead of crawling down one at a time
+      const down = this.#avg > 0.045 ? 2 : 1
+      if (this.step < this.#steps.length - 1) return this.#go(Math.min(this.step + down, this.#steps.length - 1))
       this.drowning = this.#avg > 0.07
     } else if (this.step > 0 && this.#good > 6 && resting && this.#climbs < 2) {
       this.#climbs++

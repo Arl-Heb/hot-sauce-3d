@@ -27,6 +27,8 @@ Built with TypeScript, Vite, Three.js and Lenis (for smooth wheel scrolling). Th
 - Every frame is worked out from the scroll position alone, so scrolling back up plays it all in reverse
 - Fast graphics cards get real refraction and shadows. Everything else gets lighter shapes and simple glass
 - It watches how long frames take, lowers the resolution if a device is struggling, and tries again once things calm down
+- Phones get half size pictures and simpler materials, and everything they need starts downloading at once
+- Leave a phone alone and it draws half as often, which is easier on the battery
 - Nothing is drawn when the 3D is off screen or the tab is hidden
 - If the 3D can't start, breaks, or takes over 20 seconds, there's a still picture instead and all the words are still there
 - With motion turned off on your device, nothing floats, glides or fades

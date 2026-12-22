@@ -9,7 +9,7 @@ export function makeWall() {
     asp: { value: 1 }, slats: { value: 0 }, pan: { value: 0 }, plain: { value: 0 },
   }
   const material = new THREE.ShaderMaterial({
-    depthTest: false, depthWrite: false, uniforms,
+    depthWrite: false, uniforms,
     vertexShader: 'varying vec2 p; void main(){ p = position.xy; gl_Position = vec4(position.xy, 0.9999, 1.0); }',
     fragmentShader: `varying vec2 p; uniform vec3 edge, glow; uniform vec2 c; uniform float asp, slats, pan, plain;
       float h(vec2 q){ return fract(sin(dot(q, vec2(12.9898, 78.233))) * 43758.5453); }
@@ -27,7 +27,7 @@ export function makeWall() {
       }`,
   })
   const mesh = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), material)
-  mesh.frustumCulled = false; mesh.renderOrder = -10
+  mesh.frustumCulled = false; mesh.renderOrder = 5 // after the solid things, so it only fills in the gaps they leave
   return { mesh, uniforms }
 }
 

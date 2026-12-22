@@ -13,8 +13,11 @@ test('leaves a fast device alone', () => {
 })
 test('drops one step at a time on a slow device, then stops', () => {
   const q = new Quality([1, 0.8, 0.6])
-  assert.deepEqual(run(q, 20, 30), [0.8, 0.6])
+  assert.deepEqual(run(q, 28, 30), [0.8, 0.6])
   assert.equal(q.drowning, false)
+})
+test('skips a step when it is really struggling', () => {
+  assert.deepEqual(run(new Quality([1, 0.8, 0.7, 0.6]), 18, 30), [0.7, 0.6])
 })
 test('notices when even the lowest setting is too much', () => {
   const q = new Quality([1, 0.8])

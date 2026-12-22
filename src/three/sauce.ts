@@ -11,18 +11,19 @@ const { lerp, smoothstep } = THREE.MathUtils
 // strings behind, so that's what the maths below is copying
 export function makeSauce(tier: Tier, flecks: THREE.Texture, grain: THREE.Texture | null) {
   const high = tier === 'high'
-  const COLS = high ? 14 : 10, N = high ? 190 : 90
+  const COLS = high ? 14 : 10, N = high ? 190 : 76
   // One fat strand and a few thin ones that keep peeling off it and joining back on
   const STRANDS = [
-    { rows: high ? 180 : 90, size: 1, stray: 0, phase: 0, lo: 0, hi: 1 },
-    { rows: high ? 110 : 56, size: 0.36, stray: 0.13, phase: 0.4, lo: 0.1, hi: 0.97 },
-    { rows: high ? 90 : 44, size: 0.24, stray: 0.17, phase: 2.5, lo: 0.3, hi: 1.02 },
+    { rows: high ? 180 : 78, size: 1, stray: 0, phase: 0, lo: 0, hi: 1 },
+    { rows: high ? 110 : 46, size: 0.36, stray: 0.13, phase: 0.4, lo: 0.1, hi: 0.97 },
+    { rows: high ? 90 : 36, size: 0.24, stray: 0.17, phase: 2.5, lo: 0.3, hi: 1.02 },
     { rows: high ? 70 : 0, size: 0.17, stray: 0.2, phase: 4.4, lo: 0.02, hi: 0.7 },
   ].filter((s) => s.rows)
   const RINGS = STRANDS.reduce((n, s) => n + s.rows + 1, 0)
-  const mat = new THREE.MeshPhysicalMaterial({
+  // The light version swaps the clear coat for one shinier surface, which is a lot cheaper
+  const mat = !high ? new THREE.MeshStandardMaterial({ map: flecks, color: '#e0604a', emissive: '#4a0a02', emissiveIntensity: 0.22, roughness: 0.17, envMapIntensity: 1.1 }) : new THREE.MeshPhysicalMaterial({
     map: flecks, color: '#e0604a', emissive: '#4a0a02', emissiveIntensity: 0.22,
-    roughness: 0.3, roughnessMap: grain, bumpMap: grain, bumpScale: high ? 0.5 : 0.3, clearcoat: 0.85, clearcoatRoughness: 0.09, envMapIntensity: 0.95,
+    roughness: 0.3, roughnessMap: grain, bumpMap: grain, bumpScale: 0.5, clearcoat: 0.85, clearcoatRoughness: 0.09, envMapIntensity: 0.95,
   })
   // Thin sauce lets light through and goes orange, thick sauce stays deep red.
   // That difference is most of what makes it read as liquid and not plastic

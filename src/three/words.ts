@@ -27,9 +27,11 @@ export function makeWord(text: string, colour: string) {
 }
 
 // The red sign, with the words drawn around the edge one letter at a time
-export function makeSign() {
-  const S = 2048, c = document.createElement('canvas'); c.width = c.height = S
+export function makeSign(small: boolean) {
+  // Drawn at 2048 and shrunk to half on phones, where that's still sharper than the screen
+  const S = 2048, k = small ? 0.5 : 1, c = document.createElement('canvas'); c.width = c.height = S * k
   const g = c.getContext('2d')!, TAU = Math.PI * 2
+  g.scale(k, k)
   g.fillStyle = '#c5180f'; g.beginPath(); g.arc(S / 2, S / 2, S / 2 - 4, 0, TAU); g.fill()
   g.strokeStyle = '#ffc928'; g.lineWidth = 9
   for (const r of [S / 2 - 48, S / 2 - 296]) { g.beginPath(); g.arc(S / 2, S / 2, r, 0, TAU); g.stroke() }
@@ -43,7 +45,7 @@ export function makeSign() {
     g.save(); g.translate(S / 2, S / 2); g.rotate(a + w / 2); g.fillText(ch, 0, -R); g.restore()
     a += w
   })
-  const map = new THREE.CanvasTexture(c); map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 8
+  const map = new THREE.CanvasTexture(c); map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = small ? 2 : 8
   const mesh = new THREE.Mesh(new THREE.CircleGeometry(3.3, 96), new THREE.MeshBasicMaterial({ map, transparent: true, toneMapped: false, depthWrite: false }))
   mesh.renderOrder = -6
   return mesh

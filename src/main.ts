@@ -17,11 +17,14 @@ const ease = (from: number, to: number, speed: number, dt: number) => to + (from
 
 // One loop runs everything, so the text and the 3D always move on the same frame.
 // It goes to sleep when there's nothing to draw, and wake() starts it again
-let running = 0
-const wake = () => { if (!running && !document.hidden) { last = performance.now(); running = requestAnimationFrame(tick) } }
+let running = 0, nap = 0, stirred = 0
+const handheld = matchMedia('(pointer: coarse)').matches
+// True while a phone is ticking over at the slower rate
+let resting = false
+const wake = () => { if (!running && !document.hidden) { if (!resting) last = performance.now(); running = requestAnimationFrame(tick) } }
 let last = performance.now(), time = 0, t = 0, px = 0, py = 0, dirty = true, stage: Stage | null = null
 let quality = new Quality(BUDGET.steps)
-const poke = () => { dirty = true; wake() }
+const poke = () => { dirty = true; stirred = performance.now(); clearTimeout(nap); wake() }
 
 const scroll = makeScroll({ calm, onChange: poke })
 const explore = makeExplore(calm, poke)
@@ -35,7 +38,7 @@ addEventListener('pointermove', (e) => {
   aim.x = (e.clientX / innerWidth) * 2 - 1; aim.y = 1 - (e.clientY / innerHeight) * 2
   poke()
 }, { passive: true })
-document.addEventListener('visibilitychange', () => { if (document.hidden) { cancelAnimationFrame(running); running = 0 } else poke() })
+document.addEventListener('visibilitychange', () => { if (document.hidden) { clearTimeout(nap); cancelAnimationFrame(running); running = 0 } else poke() })
 
 function tick(now: number) {
   running = 0
@@ -57,12 +60,14 @@ function tick(now: number) {
     if (!idle || dirty || settling || playing || gliding) {
       dirty = false
       // Changing size wipes the canvas, so it has to happen before drawing, not after
-      const size = still || forced ? undefined : quality.frame(raw, !settling)
+      const size = still || forced || resting ? undefined : quality.frame(raw, !settling)
       if (size !== undefined) stage.resize(size)
       stage.setOut(state.out)
       stage.render({ t, now: state.t, time, px, py, ...explore.live })
     }
-    if (!idle || settling || playing) wake()
+    if (settling || playing || gliding) wake()
+    // Left alone for a second and a half? Slow down until it's touched again
+    else if (!idle) { if (handheld && now - stirred > 1500) { resting = true; nap = window.setTimeout(wake, 1000 / BUDGET.restFps - 9) } else { resting = false; wake() } }
   }
   if (gliding || playing) wake()
 }
@@ -139,8 +144,8 @@ async function start() {
     s.render({ t, now: t, time, px: 0, py: 0, ...explore.live })
     root.classList.remove('flat'); root.classList.add('live')
     scroll.measure(); poke()
-    // Unpack the big photos early, otherwise the page stutters right as they appear
-    document.querySelectorAll<HTMLImageElement>('#after img').forEach((i) => void i.decode().catch(() => {}))
+    // Fetch and unpack the big photos now the 3D is up, otherwise the page stutters right as they appear
+    document.querySelectorAll<HTMLImageElement>('#after img').forEach((i) => { i.loading = 'eager'; void i.decode().catch(() => {}) })
   } catch (e) {
     gaveUp = true
     console.warn('3D scene unavailable, showing the still image.', e)

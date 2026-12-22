@@ -48,7 +48,7 @@ export async function createStage(canvas: HTMLCanvasElement, opts: { tier: Tier;
 
   let tex: Awaited<ReturnType<typeof loadTextures>>
   try {
-    tex = await loadTextures(Math.min(8, renderer.capabilities.getMaxAnisotropy()), (k) => opts.onProgress?.(k * 0.6))
+    tex = await loadTextures(tier, Math.min(high ? 8 : 4, renderer.capabilities.getMaxAnisotropy()), (k) => opts.onProgress?.(k * 0.6))
   } catch (e) { renderer.dispose(); throw e }
 
   const scene = new THREE.Scene()
@@ -83,15 +83,15 @@ export async function createStage(canvas: HTMLCanvasElement, opts: { tier: Tier;
   // lighter bottle, since they're small on screen and there's a lot of them. The
   // first one takes over from the main bottle halfway through
   const COUNT = 9
-  const lightKit = high ? makeKit(tex, null, 'low') : kit
+  const lightKit = makeKit(tex, null, 'low', high ? undefined : kit)
   const line = Array.from({ length: COUNT }, () => { const b = makeBottle(lightKit); b.group.visible = false; scene.add(b.group); return b })
-  const sign = makeSign()
+  const sign = makeSign(!high)
   scene.add(sign)
 
   // Peppers and garlic floating at different distances, which is where most of
   // the depth comes from
-  const skin = new THREE.MeshPhysicalMaterial({ vertexColors: true, roughness: 0.36, roughnessMap: grain, bumpMap: grain, bumpScale: 0.7, clearcoat: 0.75, clearcoatRoughness: 0.2, envMapIntensity: 0.95 })
-  const matte = new THREE.MeshPhysicalMaterial({ vertexColors: true, roughness: 0.55, bumpMap: grain, bumpScale: 0.5, sheen: 0.3, sheenColor: new THREE.Color('#fff2dc'), envMapIntensity: 0.7 })
+  const skin = !high ? new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.24, envMapIntensity: 1.05 }) : new THREE.MeshPhysicalMaterial({ vertexColors: true, roughness: 0.36, roughnessMap: grain, bumpMap: grain, bumpScale: 0.7, clearcoat: 0.75, clearcoatRoughness: 0.2, envMapIntensity: 0.95 })
+  const matte = !high ? new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.5, envMapIntensity: 0.8 }) : new THREE.MeshPhysicalMaterial({ vertexColors: true, roughness: 0.55, bumpMap: grain, bumpScale: 0.5, sheen: 0.3, sheenColor: new THREE.Color('#fff2dc'), envMapIntensity: 0.7 })
   const r = rng(23), between = (a: number, b: number) => a + r() * (b - a), tint = new THREE.Color()
   type Kind = 'arbol' | 'piquin' | 'other'
   const layer = (kind: Kind, geo: THREE.BufferGeometry, mat: THREE.Material, field: number, ring: number, size: [number, number]) => {
@@ -104,7 +104,7 @@ export async function createStage(canvas: HTMLCanvasElement, opts: { tier: Tier;
       return { x: between(-4.6, 4.6), y: between(-3, 3), z: between(-4.2, -0.9), s: between(...size), e: new THREE.Euler(r() * TAU, r() * TAU, r() * TAU), v: between(-0.25, 0.25), ring: isRing, a: isRing ? ((i - field + r() * 0.5) / ring) * TAU : 0 }
     })
     scene.add(mesh)
-    return { kind, mesh, seeds }
+    return { kind, mesh, seeds, field }
   }
   const k = high ? 1 : 0.55, some = (n: number) => Math.max(1, Math.round(n * k))
   const reds = [1, 2, 3].map((i) => chilli('red', tier, i)), greens = [4, 5].map((i) => chilli('green', tier, i))
@@ -248,7 +248,11 @@ export async function createStage(canvas: HTMLCanvasElement, opts: { tier: Tier;
       // The pepper you picked comes forward and the other kind steps back
       const pick = l.kind === 'other' ? -Math.abs(v.pepper) : l.kind === 'piquin' ? v.pepper : -v.pepper
       const chosen = 1 + ringIn * (pick > 0 ? pick * 0.6 : pick * 0.72)
-      l.seeds.forEach((d, i) => {
+      // The ones that circle the bottle are only out for one scene, so skip them the rest of the time
+      l.mesh.count = ringIn > 0 ? l.seeds.length : l.field
+      l.mesh.visible = paper < 1
+      if (l.mesh.visible) for (let i = 0; i < l.mesh.count; i++) {
+        const d = l.seeds[i]
         q.setFromEuler(eu.set(d.e.x + time * d.v * 0.5 + t * d.v * 3, d.e.y + time * d.v * 0.4, d.e.z + t * d.v * 2))
         let s: number
         if (d.ring) {
@@ -262,7 +266,7 @@ export async function createStage(canvas: HTMLCanvasElement, opts: { tier: Tier;
           s = d.s * (1 - 0.35 * lineup) * (1 - paper) * clear() * chosen + 1e-5
         }
         l.mesh.setMatrixAt(i, m4.compose(pos, q, scl.set(s, s, s)))
-      })
+      }
       l.mesh.instanceMatrix.needsUpdate = true
     }
 
@@ -318,12 +322,17 @@ export async function createStage(canvas: HTMLCanvasElement, opts: { tier: Tier;
   // Draw every scene once while the loading screen is still up. Otherwise the
   // graphics card sets things up the first time you scroll to them, and it hitches
   const warm = async () => {
+    // Lets the graphics card prepare everything side by side where it can, without freezing the page
+    await renderer.compileAsync(scene, camera)
+    // A tiny picture sets things up just as well as a full one
+    renderer.setPixelRatio(0.25)
     const stops = [0, 0.5, 1, 2, 3, 3.5, 4]
     for (const [i, t] of stops.entries()) {
       render({ ...REST, t, now: t })
       opts.onProgress?.(0.6 + (0.4 * (i + 1)) / stops.length)
       await new Promise((done) => setTimeout(done))
     }
+    resize()
   }
 
   // Hands all the graphics memory back
