@@ -42,7 +42,7 @@ export async function loadTextures(maxAniso: number, onProgress: (k: number) => 
 }
 
 // Builds the shapes and materials once so every bottle can share them
-export function makeKit(tex: Textures, grain: THREE.Texture, tier: Tier) {
+export function makeKit(tex: Textures, grain: THREE.Texture | null, tier: Tier) {
   const high = tier === 'high'
   const seg = high ? 128 : 64
   const wall = smooth(SHOULDER, high ? 72 : 36)
@@ -117,7 +117,7 @@ export function makeKit(tex: Textures, grain: THREE.Texture, tier: Tier) {
   const mat = {
     glass,
     sauce: new THREE.MeshPhysicalMaterial({ map: tex.sauce, color: '#d8a898', roughness: 0.45, clearcoat: high ? 0 : 0.9, clearcoatRoughness: 0.05, emissive: '#6a1203', emissiveIntensity: 0.2, envMapIntensity: 0.5 }),
-    cap: new THREE.MeshPhysicalMaterial({ map: tex.wood, vertexColors: true, bumpMap: tex.wood, bumpScale: 0.6, roughness: 0.58, clearcoat: 0.12, clearcoatRoughness: 0.5, sheen: 0.25, sheenRoughness: 0.6, sheenColor: new THREE.Color('#fff0d8'), envMapIntensity: 0.8 }),
+    cap: new THREE.MeshPhysicalMaterial({ map: tex.wood, vertexColors: true, bumpMap: tex.wood, bumpScale: 0.6, roughness: 0.58, sheen: 0.25, sheenRoughness: 0.6, sheenColor: new THREE.Color('#fff0d8'), envMapIntensity: 0.8 }),
     insert: new THREE.MeshPhysicalMaterial({ color: '#f5f1e8', roughness: 0.35, clearcoat: 0.4, side: THREE.DoubleSide }),
     label: new THREE.MeshPhysicalMaterial({ map: tex.label, alphaTest: 0.5, ...paper }),
     neck: new THREE.MeshPhysicalMaterial({ map: tex.neck, ...paper }),

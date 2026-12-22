@@ -9,7 +9,7 @@ const { lerp, smoothstep } = THREE.MathUtils
 // It's not a real fluid simulation, just a tube whose shape is worked out again
 // every frame. Real sauce pulls into sheets, bunches up into beads and leaves thin
 // strings behind, so that's what the maths below is copying
-export function makeSauce(tier: Tier, flecks: THREE.Texture, grain: THREE.Texture) {
+export function makeSauce(tier: Tier, flecks: THREE.Texture, grain: THREE.Texture | null) {
   const high = tier === 'high'
   const COLS = high ? 14 : 10, N = high ? 190 : 90
   // One fat strand and a few thin ones that keep peeling off it and joining back on
