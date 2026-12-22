@@ -2,6 +2,9 @@ name: Checks
 on:
   push:
   workflow_dispatch:
+concurrency:
+  group: checks-${{ github.ref }}
+  cancel-in-progress: true
 permissions:
   contents: read
 jobs:
@@ -23,5 +26,6 @@ jobs:
       - run: npm run test:unit
       - run: npx playwright install --with-deps ${{ matrix.browser }}
       - run: npm run build
-      - run: npx playwright test
+      # Firefox only does 3D on these machines when it has a screen, so give it a pretend one
+      - run: xvfb-run --auto-servernum npx playwright test ${{ matrix.browser == 'firefox' && '--headed' || '' }}
         env: { BROWSERS: '${{ matrix.projects }}' }

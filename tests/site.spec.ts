@@ -19,6 +19,11 @@ const scene = async (page: Page, t: number) => {
 const sideways = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth - innerWidth)
 const isPhone = (page: Page) => page.viewportSize()!.width <= 820
 
+// Shows the browser's own warnings in the log, which is where 3D problems turn up
+test.beforeEach(({ page }, info) => {
+  page.on('console', (m) => { if (process.env.CI && m.type() === 'warning') console.log(`[${info.title}] ${m.text().slice(0, 400)}`) })
+})
+
 test.describe('with 3D', () => {
   test('loads cleanly and every picture turns up', async ({ page }) => {
     const bad = watch(page)
