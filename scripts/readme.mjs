@@ -15,6 +15,7 @@ const C = { red: '#c5180f', ember: '#1f0705', yellow: '#ffc21f', cream: '#fff3dc
 // Holtwood One SC, the site's headline font, packed into the picture so it shows everywhere
 const FONT = readFileSync('scripts/readme/holtwood-one-sc.woff2').toString('base64');
 const SITE = 'hot-sauce-3d.vercel.app';
+// Weights stop at 700: on Windows anything heavier swaps in a much wider font
 const SANS = "'Helvetica Neue', Helvetica, Arial, sans-serif";
 
 const STYLE = `
@@ -95,7 +96,8 @@ function facts(x, y, w, stats, phone, roomy = 0) {
   out.push(plain(x, at, 'Amount per site', phone ? 10 : 11, 700));
   at += phone ? 30 : 36;
   // kept small enough that the words and the number can't touch, whichever font a computer uses
-  out.push(plain(x, at, 'Lines of TypeScript', phone ? 15 : 18, 800));
+  // the words are pinned to just over half the column, so the number always has clear space
+  out.push(`<text class="plain" x="${n(x)}" y="${n(at)}" font-size="${phone ? 15 : 18}" font-weight="700" fill="${C.ember}" textLength="${n(w * 0.52)}" lengthAdjust="spacingAndGlyphs">Lines of TypeScript</text>`);
   out.push(`<text class="big" x="${n(right)}" y="${n(at + 2)}" font-size="${phone ? 24 : 30}" text-anchor="end" fill="${C.red}">${stats.lines.toLocaleString('en-NZ')}</text>`);
   rule(5, 10);
 
@@ -142,7 +144,7 @@ function smallPrint(x, y, w, stats, phone) {
   ];
   notes.forEach(([name, words], i) => {
     at += size + 6;
-    out.push(`<g class="row" style="animation-delay:${n(0.5 + i * 0.15)}s">` + plain(x, at, name, size - 2, 800, 'start', C.red)
+    out.push(`<g class="row" style="animation-delay:${n(0.5 + i * 0.15)}s">` + plain(x, at, name, size - 2, 700, 'start', C.red)
       + wrap(words, letters).map((line, j) => plain(x, at + (j + 1) * (size + 5), line, size)).join('') + '</g>');
     at += wrap(words, letters).length * (size + 5) + 8;
   });
@@ -188,7 +190,7 @@ function smallPrint(x, y, w, stats, phone) {
 function tryIt(x, y, w, h) {
   return `<g style="transform-origin:${n(x + w / 2)}px ${n(y + h / 2)}px;animation:pulse 2.4s ease-in-out infinite">`
     + rect(x, y, w, h, C.yellow, `rx="${n(h / 2)}" stroke="${C.ember}" stroke-width="2.5"`)
-    + `<text class="plain" x="${n(x + w / 2)}" y="${n(y + h / 2 + 5)}" font-size="14" font-weight="800" text-anchor="middle" fill="${C.ember}">Try it: ${SITE}</text></g>`;
+    + `<text class="plain" x="${n(x + w / 2)}" y="${n(y + h / 2 + 5)}" font-size="14" font-weight="700" text-anchor="middle" fill="${C.ember}">Try it: ${SITE}</text></g>`;
 }
 
 // ─── Put it together ──────────────────────────────────────────────────────────
