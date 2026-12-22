@@ -1,3 +1,9 @@
+<p align="center">
+<a href="https://hot-sauce-3d.vercel.app"><picture><source media="(max-width: 768px)" srcset="./readme/m-label.svg"><img src="./readme/label.svg" width="100%" alt="Sauce Facts, the back label for Hot Sauce 3D: scenes per scroll, lines of TypeScript, things you can play with, tests, browsers tested, commits and 3D model files, plus the ingredients it is built with. Press to try the site."></picture></a>
+</p>
+
+**Try it:** [hot-sauce-3d.vercel.app](https://hot-sauce-3d.vercel.app)
+
 # Hot Sauce 3D
 
 A scroll-through 3D website for a bottle of Cholula Original. The bottle stands in front of a huge headline with sauce swirling round it, the cap pops off, peppers fly past, and it ends on a row of bottles in front of a spinning sign.
@@ -26,6 +32,10 @@ npm run dev
 Then open the address Vite prints (usually http://localhost:5173).
 
 `npm run build` makes the normal version for hosting. `npm run build:single` packs the whole site into one file, `dist-single/index.html`, which opens with a double click.
+
+## The label at the top
+
+`npm run readme` redraws the label in `readme/` and recounts its numbers from the code and the git history. Run it after adding scenes or tests so it stays right. The headline font, Holtwood One SC, is packed into the picture so it shows the same everywhere.
 
 ## Where things are
 
