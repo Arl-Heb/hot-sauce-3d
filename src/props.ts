@@ -55,7 +55,7 @@ const V = (x: number, y: number, z = 0) => new THREE.Vector3(x, y, z)
 // Arbol chilli: the long skinny one. The skin and stem are one mesh with the
 // colours stored per vertex, which is cheaper to draw
 export function chilli(kind: 'red' | 'green', high: boolean) {
-  const [rows, cols] = high ? [56, 28] : [26, 14]
+  const [rows, cols] = high ? [34, 16] : [22, 12]
   const body = sweep(
     new THREE.CatmullRomCurve3([V(0, 0.5), V(0.03, 0.25), V(0.01, -0.05), V(-0.09, -0.34), V(-0.24, -0.56)]),
     (s, a) => {
@@ -66,7 +66,7 @@ export function chilli(kind: 'red' | 'green', high: boolean) {
   paint(body, (_, y) => lo.clone().lerp(hi, THREE.MathUtils.smoothstep(y, -0.6, 0.2)))
   const stem = sweep(
     new THREE.CatmullRomCurve3([V(0, 0.44), V(0, 0.5), V(-0.005, 0.56), V(0.03, 0.68), V(0.1, 0.8)]),
-    (s, a) => (s < 0.16 ? 0.08 + 0.012 * Math.cos(a * 5) : s < 0.36 ? THREE.MathUtils.lerp(0.085, 0.024, THREE.MathUtils.smoothstep(s, 0.16, 0.36)) : s > 0.985 ? 0.001 : 0.021 + 0.012 * s * s), high ? 36 : 18, high ? 20 : 10)
+    (s, a) => (s < 0.16 ? 0.08 + 0.012 * Math.cos(a * 5) : s < 0.36 ? THREE.MathUtils.lerp(0.085, 0.024, THREE.MathUtils.smoothstep(s, 0.16, 0.36)) : s > 0.985 ? 0.001 : 0.021 + 0.012 * s * s), high ? 22 : 14, high ? 10 : 8)
   const g0 = new THREE.Color('#5b7d1e'), g1 = new THREE.Color('#7f8a3c')
   paint(stem, (_, y) => g0.clone().lerp(g1, THREE.MathUtils.smoothstep(y, 0.5, 0.8)))
   return mergeGeometries([body, stem])!
@@ -74,17 +74,17 @@ export function chilli(kind: 'red' | 'green', high: boolean) {
 
 // Piquin: the tiny round one
 export function piquin(high: boolean) {
-  const [rows, cols] = high ? [24, 18] : [12, 10]
+  const [rows, cols] = high ? [16, 12] : [10, 9]
   const body = sweep(new THREE.LineCurve3(V(0, 0.16), V(0, -0.18)), (s) => Math.max(0.0005, 0.082 * Math.pow(Math.sin(Math.PI * Math.pow(s, 0.8)), 0.62)), rows, cols)
   paint(body, (_, y) => new THREE.Color('#a90d05').lerp(new THREE.Color('#ea3a10'), THREE.MathUtils.smoothstep(y, -0.18, 0.16)))
-  const stem = sweep(new THREE.CatmullRomCurve3([V(0, 0.14), V(0, 0.2), V(0.03, 0.3)]), (s) => (s < 0.2 ? 0.036 : 0.012), 10, 8)
+  const stem = sweep(new THREE.CatmullRomCurve3([V(0, 0.14), V(0, 0.2), V(0.03, 0.3)]), (s) => (s < 0.2 ? 0.036 : 0.012), 6, 6)
   paint(stem, () => new THREE.Color('#6c8a2a'))
   return mergeGeometries([body, stem])!
 }
 
 // A clove of garlic, a bit lumpy so it doesn't look like an egg
 export function garlic(high: boolean) {
-  const [rows, cols] = high ? [36, 24] : [18, 12]
+  const [rows, cols] = high ? [24, 18] : [16, 12]
   const g = sweep(new THREE.CatmullRomCurve3([V(0.06, 0.27), V(0.01, 0.14), V(0, 0), V(0.03, -0.17)]),
     (s, a) => Math.max(0.0005, 0.12 * Math.pow(Math.sin(Math.PI * Math.min(1, Math.pow(s, 1.35))), 0.7) * (1 + 0.2 * Math.cos(a) * Math.cos(a) + 0.03 * Math.cos(a * 7))), rows, cols)
   return paint(g, (_, y) => new THREE.Color('#f3e2c4').lerp(new THREE.Color('#b98a55'), THREE.MathUtils.smoothstep(y, 0.12, 0.27) + THREE.MathUtils.smoothstep(-y, 0.11, 0.18) * 0.8))
@@ -92,7 +92,7 @@ export function garlic(high: boolean) {
 
 // The ribbon of sauce that spirals up around the bottle, plus the loose drops
 export function makeSplash(high: boolean) {
-  const ROWS = high ? 200 : 110, COLS = high ? 18 : 10, N = high ? 210 : 90
+  const ROWS = high ? 160 : 90, COLS = high ? 14 : 10, N = high ? 210 : 90
   const mat = new THREE.MeshPhysicalMaterial({ color: '#a01c06', emissive: '#5a0a02', emissiveIntensity: 0.25, roughness: 0.13, clearcoat: 1, clearcoatRoughness: 0.03, envMapIntensity: 1.35 })
   const geo = new THREE.BufferGeometry()
   const pos = new Float32Array((ROWS + 1) * (COLS + 1) * 3), nor = new Float32Array(pos.length), idx: number[] = []
@@ -105,7 +105,7 @@ export function makeSplash(high: boolean) {
   geo.setIndex(idx)
   const ribbon = new THREE.Mesh(geo, mat)
   ribbon.frustumCulled = false
-  const drops = new THREE.InstancedMesh(new THREE.SphereGeometry(1, high ? 24 : 14, high ? 16 : 10), mat, N)
+  const drops = new THREE.InstancedMesh(new THREE.SphereGeometry(1, high ? 16 : 12, high ? 12 : 8), mat, N)
   drops.frustumCulled = false
   const r = rng(11)
   const seeds = Array.from({ length: N }, () => ({ lag: Math.pow(r(), 1.5), side: r() < 0.62 ? -1 : 1, o: V((r() - 0.5) * 2, (r() - 0.5) * 2, (r() - 0.5) * 2), s: 0.007 + 0.05 * Math.pow(r(), 3.4), p: r() * 6.28 }))

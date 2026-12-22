@@ -4,7 +4,7 @@ A scroll-through 3D website for a bottle of Cholula Original. The sauce swirls a
 
 This is an unofficial design concept. It isn't made by, endorsed by or connected to Cholula or McCormick, and nothing is for sale. The Cholula name and label belong to their owner.
 
-Built with TypeScript, Vite and Three.js. The bottle shape is traced from a product photo and the label is unwrapped from it, and the peppers, garlic, sauce and lighting are all made in code, so there are no 3D model files to download. Slower devices get simpler glass and a lower resolution, and there's a still picture if 3D isn't available.
+Built with TypeScript, Vite, Three.js and Lenis (for smooth wheel scrolling). The bottle shape is traced from a product photo and the label is unwrapped from it, and the peppers, garlic, sauce and lighting are all made in code, so there are no 3D model files to download. Slower devices get simpler glass and a lower resolution, and there's a still picture if 3D isn't available.
 
 ## Running it
 
@@ -15,7 +15,7 @@ npm run dev
 
 Then open the address Vite prints (usually http://localhost:5173).
 
-`npm run build` packs the whole site into one file, `dist/index.html`, which opens with a double click.
+`npm run build` makes the normal version for hosting. `npm run build:single` packs the whole site into one file, `dist-single/index.html`, which opens with a double click.
 
 ## Where things are
 

@@ -2,7 +2,7 @@ import * as THREE from 'three'
 import { loadTextures, makeBottle, makeKit } from './bottle'
 import { blurredSprite, chilli, garlic, makeSplash, piquin, rng } from './props'
 
-const { lerp, clamp, smoothstep, damp } = THREE.MathUtils
+const { lerp, clamp, smoothstep, smootherstep, damp } = THREE.MathUtils
 
 // The lighting: a fake photo studio made of glowing panels, so there's no big
 // HDR file to download. These are what you see reflected in the glass
@@ -43,14 +43,27 @@ const KEYS: Key[] = [
 ]
 const COL = KEYS.map((k) => ({ edge: new THREE.Color(k.edge), glow: new THREE.Color(k.glow) }))
 export const LAST = KEYS.length - 1
+// Same cream as the section after the 3D, so there's no edge when it slides in
+const PAPER = new THREE.Color('#fff3dc')
+
+// The canvas never draws more pixels than this, whatever the screen size. Going
+// past it is barely visible but costs a lot on big or very sharp screens
+const MAX_PIXELS = { high: 3_000_000, low: 1_300_000 }
 
 // Sets up the whole 3D scene and gives back a render function for main.ts to call
+// Where the cream background finishes. main.ts works this out from the page layout
+let OUT = LAST + 0.6
+export const setOut = (v: number) => { OUT = v }
+
+// Slow start, then picks up speed, like something being lifted
+const lift3 = (k: number) => { const c = Math.max(0, k); return c * c * (3 - Math.min(c, 1) * 2) }
+
 export async function createStage(canvas: HTMLCanvasElement, opts: { high: boolean; onProgress: (k: number) => void }) {
   const { high } = opts
-  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' })
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: devicePixelRatio < 2 || !high, powerPreference: 'high-performance' })
   renderer.toneMapping = THREE.NeutralToneMapping
   renderer.toneMappingExposure = 1.02
-  renderer.transmissionResolutionScale = 0.75
+  renderer.transmissionResolutionScale = 0.5
   const scene = new THREE.Scene()
   const camera = new THREE.PerspectiveCamera(30, 1, 0.1, 40)
   const env = studio(renderer)
@@ -63,7 +76,7 @@ export async function createStage(canvas: HTMLCanvasElement, opts: { high: boole
     renderer.shadowMap.enabled = true
     renderer.shadowMap.type = THREE.PCFShadowMap
     key.castShadow = true
-    key.shadow.mapSize.set(2048, 2048); key.shadow.radius = 5; key.shadow.normalBias = 0.02
+    key.shadow.mapSize.set(1024, 1024); key.shadow.radius = 3; key.shadow.normalBias = 0.02
     Object.assign(key.shadow.camera, { left: -4, right: 4, top: 3, bottom: -3, near: 0.5, far: 14 })
   }
 
@@ -108,8 +121,11 @@ export async function createStage(canvas: HTMLCanvasElement, opts: { high: boole
   hero.group.add(pop)
 
   // The row of bottles at the end, in front of the spinning sign
-  const COUNT = 7
-  const line = Array.from({ length: COUNT - 1 }, () => { const b = makeBottle(kit); b.group.visible = false; scene.add(b.group); return b })
+  // These use the lighter bottle, since they're small on screen and there's a lot
+  // of them. The first one takes over from the main bottle halfway through
+  const COUNT = 9
+  const lightKit = high ? makeKit(tex, false) : kit
+  const line = Array.from({ length: COUNT }, () => { const b = makeBottle(lightKit); b.group.visible = false; scene.add(b.group); return b })
   const sign = makeSign()
   scene.add(sign)
 
@@ -117,14 +133,14 @@ export async function createStage(canvas: HTMLCanvasElement, opts: { high: boole
   // the depth comes from
   const skin = new THREE.MeshPhysicalMaterial({ vertexColors: true, roughness: 0.3, clearcoat: 0.9, clearcoatRoughness: 0.14, envMapIntensity: 0.95 })
   const matte = new THREE.MeshPhysicalMaterial({ vertexColors: true, roughness: 0.5, clearcoat: 0.25, clearcoatRoughness: 0.4, envMapIntensity: 0.7 })
-  const redGeo = chilli('red', high), greenGeo = chilli('green', high)
+  const redGeo = chilli('red', high), greenGeo = chilli('green', high), small = piquin(high)
   const r = rng(23)
   const between = (a: number, b: number) => a + r() * (b - a)
   type Seed = { x: number; y: number; z: number; s: number; e: THREE.Euler; v: number; ring: boolean; a: number }
   const layer = (geo: THREE.BufferGeometry, mat: THREE.Material, field: number, ring: number, size: [number, number]) => {
     const n = field + ring
     const mesh = new THREE.InstancedMesh(geo, mat, n)
-    mesh.frustumCulled = false; mesh.castShadow = high
+    mesh.frustumCulled = false; mesh.castShadow = high && geo !== small
     const seeds: Seed[] = Array.from({ length: n }, (_, i) => {
       const isRing = i >= field
       return { x: between(-4.6, 4.6), y: between(-3, 3), z: between(-4.2, -0.9), s: between(...size), e: new THREE.Euler(r() * TAU, r() * TAU, r() * TAU), v: between(-0.25, 0.25), ring: isRing, a: isRing ? ((i - field + r() * 0.5) / ring) * TAU : 0 }
@@ -136,7 +152,7 @@ export async function createStage(canvas: HTMLCanvasElement, opts: { high: boole
   const layers = [
     layer(redGeo, skin, Math.round(14 * k), Math.round(10 * k), [0.55, 0.95]),
     layer(greenGeo, skin, Math.round(5 * k), Math.round(4 * k), [0.5, 0.85]),
-    layer(piquin(high), skin, Math.round(22 * k), Math.round(22 * k), [0.6, 1.15]),
+    layer(small, skin, Math.round(22 * k), Math.round(22 * k), [0.6, 1.15]),
     layer(garlic(high), matte, Math.round(3 * k), Math.round(4 * k), [0.55, 0.8]),
   ]
 
@@ -157,37 +173,47 @@ export async function createStage(canvas: HTMLCanvasElement, opts: { high: boole
   shade.renderOrder = -5
   scene.add(shade)
 
-  let W = 1, H = 1
-  const resize = () => {
+  let W = 1, H = 1, quality = 1
+  const resize = (q = quality) => {
+    quality = q
     W = canvas.clientWidth || innerWidth; H = canvas.clientHeight || innerHeight
+    const sharp = Math.min(devicePixelRatio || 1, high ? 2 : 1.75, Math.sqrt((high ? MAX_PIXELS.high : MAX_PIXELS.low) / (W * H)))
+    renderer.setPixelRatio(sharp * quality)
     renderer.setSize(W, H, false)
     camera.aspect = W / H; camera.updateProjectionMatrix()
   }
 
+  // Made once and reused, so scrolling never has to stop for memory clean-up
+  const from = new THREE.Vector3(), to = new THREE.Vector3()
   const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), q2 = new THREE.Quaternion(), pos = new THREE.Vector3(), scl = new THREE.Vector3(), eu = new THREE.Euler()
   // Loops a value around, so peppers that leave the top come back at the bottom
   const wrap = (y: number, h: number) => ((((y + h) % (2 * h)) + 2 * h) % (2 * h)) - h
 
   // Draws one frame. t is how far you've scrolled, and everything is worked out
   // from it, so scrolling back up plays it all in reverse
-  function render(t: number, time: number, px = 0, py = 0) {
+  // now is the exact scroll position and t follows just behind it. The background
+  // uses now, so it's always fully cream before the next section shows up
+  function render(t: number, time: number, px = 0, py = 0, now = t) {
     // Tall screens put the bottle up top and the text underneath
     const mobile = W / H < 0.85
     // Which two scenes we're between, and how far through
     const seg = clamp(Math.floor(t), 0, LAST - 1)
-    const e = smoothstep(clamp(t - seg, 0, 1), 0.12, 0.88)
+    const e = smootherstep(clamp(t - seg, 0, 1), 0.08, 0.92)
     const A = KEYS[seg], B = KEYS[seg + 1]
     const at = (n: 'x' | 'y' | 'rx' | 'ry' | 'rz' | 'z' | 'cap') => {
       const pick = (o: Key) => (mobile ? (n === 'x' ? o.mx ?? 0 : n === 'y' ? o.my ?? o.y : n === 'z' ? o.mz ?? o.z : o[n]) : o[n])
       return lerp(pick(A), pick(B), e)
     }
     const bump = (c: number, w: number) => smoothstep(t, c - w, c - w * 0.35) * (1 - smoothstep(t, c + w * 0.35, c + w))
-    const lineup = smoothstep(t, 3.35, 3.95)
+    const lineup = smootherstep(t, 3.2, 3.95)
+    // The ending: background goes cream while the bottles lift away
+    const paper = smootherstep(now, LAST + 0.14, OUT), leave = Math.max(0, t - LAST - 0.18) / 0.62
     const sway = 1 - lineup
 
     wall.uniforms.edge.value.copy(COL[seg].edge).lerp(COL[seg + 1].edge, e)
     wall.uniforms.glow.value.copy(COL[seg].glow).lerp(COL[seg + 1].glow, e)
-    wall.uniforms.slats.value = 1 - 0.55 * lineup
+    wall.uniforms.edge.value.lerp(PAPER, paper); wall.uniforms.glow.value.lerp(PAPER, paper)
+    wall.uniforms.slats.value = (1 - 0.55 * lineup) * (1 - paper)
     wall.uniforms.pan.value = Math.sin(time * 0.12) * 0.08 + t * 0.12
 
     camera.position.set(px * 0.26, py * 0.16, at('z'))
@@ -209,11 +235,11 @@ export async function createStage(canvas: HTMLCanvasElement, opts: { high: boole
 
     // The sauce travels from the bottom to the top between the first two scenes
     const head = lerp(0.62, 1.5, smoothstep(t, 0.05, 0.95)), tail = lerp(0.04, 1.45, smoothstep(t, 0.1, 1.0))
-    splash.update(tail, Math.min(head, 1.5), time)
-    if (t > 1.02) splash.group.visible = false
+    if (t < 1.02) splash.update(tail, Math.min(head, 1.5), time)
+    else splash.group.visible = false
 
     pop.visible = lift > 0.01
-    popSeeds.forEach((d, i) => {
+    if (pop.visible) popSeeds.forEach((d, i) => {
       const up = lift * (0.08 + d.h * 0.62), w = lift * d.out * (0.12 + d.h * 0.42)
       // The cap floats off to the right, so send the drops left to stay out of its way
       const cx = Math.cos(d.a) * w
@@ -222,7 +248,7 @@ export async function createStage(canvas: HTMLCanvasElement, opts: { high: boole
       const s = (hidden ? 0 : d.s * smoothstep(lift, d.h * 0.4, d.h * 0.4 + 0.4)) + 1e-5
       pop.setMatrixAt(i, m4.compose(pos, q.identity(), scl.set(s, s * 1.12, s)))
     })
-    pop.instanceMatrix.needsUpdate = true
+    if (pop.visible) pop.instanceMatrix.needsUpdate = true
 
     // Peppers
     const ringIn = bump(2, 0.95)
@@ -250,7 +276,7 @@ export async function createStage(canvas: HTMLCanvasElement, opts: { high: boole
           const depth = camera.position.z - d.z, par = 5.2 / depth
           const y = wrap(d.y + t * par * 1.15 + time * 0.012, 3.1)
           pos.set((d.x / 4.6) * halfW * depth * 1.05, y, d.z)
-          const s = d.s * (1 - 0.35 * lineup) * clear() + 1e-5
+          const s = d.s * (1 - 0.35 * lineup) * (1 - paper) * clear() + 1e-5
           l.mesh.setMatrixAt(i, m4.compose(pos, q, scl.set(s, s, s)))
         }
       })
@@ -261,40 +287,63 @@ export async function createStage(canvas: HTMLCanvasElement, opts: { high: boole
       const hh = Math.tan(THREE.MathUtils.degToRad(15)) * n.d, y = wrap(n.y * 1.2 + t * 1.5 * (2 / n.d) + time * 0.01, 1.75)
       n.m.position.set(camera.position.x * (1 - n.d * 0.1) + n.side * hh * camera.aspect * (mobile ? 1.0 : 0.94), y * hh + camera.position.y, camera.position.z - n.d)
       n.m.scale.setScalar(n.s * hh * 1.7 * (mobile ? 0.7 : 1)); n.m.rotation.z = n.rot + t * 0.5 * n.side
-      ;(n.m.material as THREE.MeshBasicMaterial).opacity = 0.96
+      ;(n.m.material as THREE.MeshBasicMaterial).opacity = 0.96 * (1 - paper)
+      n.m.visible = paper < 1
     })
 
     // Row of bottles: the main one is in the middle and the rest slide in from the
     // sides, then they all move along as you scroll
-    const travel = Math.max(0, t - LAST) * 1.6
+    const travel = Math.max(0, t - LAST) * 1.5
     const gap = mobile ? 1.15 : 1.42
     const place = (o: THREE.Object3D, slot: number, base: number) => {
       const u = wrap(slot - travel, COUNT / 2)
       const spread = 1 + (1 - lineup) * 1.6
-      o.position.set(u * gap * spread, -0.24 - u * u * 0.06 + Math.sin(time * 0.7 + slot * 1.7) * 0.04, 0.55 - Math.abs(u) * 0.62)
+      o.position.set(u * gap * spread, -0.24 - u * u * 0.06 + lift3(leave - Math.abs(u) * 0.07) * 5.6 + Math.sin(time * 0.7 + slot * 1.7) * 0.04, 0.55 - Math.abs(u) * 0.62)
       o.rotation.set(0.04, base - u * 0.42 + px * 0.12, -u * 0.15 + Math.sin(slot * 2.4) * 0.05)
     }
+    const half = halfW * 1.25 * camera.position.z
     line.forEach((b, i) => {
-      b.group.visible = lineup > 0.001
-      if (b.group.visible) place(b.group, i + 1, 0)
+      b.group.visible = i ? lineup > 0.001 : lineup > 0.5
+      if (!b.group.visible) return
+      place(b.group, i, 0)
+      // Skip any that are off the screen
+      if (Math.abs(b.group.position.x) > half + 0.6 || b.group.position.y > 4.2) b.group.visible = false
     })
+    hero.group.visible = lineup <= 0.5
     if (lineup > 0) {
-      const from = holder.position.clone(), rz = holder.rotation.z, rx = holder.rotation.x, ry = hero.group.rotation.y
+      from.copy(holder.position)
+      const rz = holder.rotation.z, rx = holder.rotation.x, ry = hero.group.rotation.y
       place(holder, 0, 0)
       const by = holder.rotation.y
-      holder.position.lerpVectors(from, holder.position.clone(), lineup)
+      to.copy(holder.position)
+      holder.position.lerpVectors(from, to, lineup)
       holder.rotation.set(lerp(rx, holder.rotation.x, lineup), 0, lerp(rz, holder.rotation.z, lineup))
       hero.group.rotation.y = ry + by * lineup
+      if (line[0].group.visible) {
+        line[0].group.position.copy(holder.position)
+        line[0].group.rotation.copy(holder.rotation)
+        line[0].group.rotateY(hero.group.rotation.y)
+      }
     }
-    sign.visible = lineup > 0.001
-    sign.position.set(0, lerp(-5, mobile ? -1.8 : -1.42, lineup), -2.6)
+    sign.visible = lineup > 0.001 && leave < 1
+    sign.position.set(0, lerp(-5.6, mobile ? -1.8 : -1.42, lineup) - 5 * lift3(leave * 1.25), -2.6)
     sign.rotation.z = -t * 0.55 - time * 0.03
 
     renderer.render(scene, camera)
   }
 
   resize()
-  return { render, resize, renderer, scene, camera, parts: { holder, hero, shade, wall, layers, near, sign, line, splash } }
+
+  // Draw every scene once while the loading screen is still up. Otherwise the
+  // graphics card sets things up the first time you scroll to them, and it hitches
+  const warm = async () => {
+    for (const t of [0.5, 1, 2, 3, 3.5, 4]) {
+      render(t, 0)
+      await new Promise((r) => setTimeout(r))
+    }
+  }
+
+  return { warm, render, resize, renderer, scene, camera, parts: { holder, hero, shade, wall, layers, near, sign, line, splash } }
 }
 
 // The red sign, with the words drawn around the edge one letter at a time

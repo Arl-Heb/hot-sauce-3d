@@ -6,10 +6,10 @@
   color-scheme: only light;
 }
 * { box-sizing: border-box; min-width: 0; }
-html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
+html { -webkit-text-size-adjust: 100%; }
 body { margin: 0; background: var(--deep); color: var(--cream); font: 450 18px/1.5 var(--body); overflow-x: clip; -webkit-font-smoothing: antialiased; }
 img { display: block; max-width: 100%; }
-a { color: inherit; }
+a { color: inherit; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
 :focus-visible { outline: 3px solid currentColor; outline-offset: 4px; }
 h1, h2 { font-family: var(--display); font-weight: 400; line-height: .98; margin: 0; text-wrap: balance; }
 h1 { font-size: clamp(52px, 8.6vw, 156px); }
@@ -34,7 +34,8 @@ p { margin: 0; }
 /* menu */
 header { position: fixed; z-index: 10; inset: 0 0 auto; display: flex; align-items: center; gap: 16px; padding: 18px var(--gut); transition: color .3s; }
 header.ink { color: var(--ember); }
-.name { font: 400 22px/1 var(--display); text-decoration: none; }
+/* padding makes it easier to tap, the margin stops it moving anything */
+.name { font: 400 22px/1 var(--display); text-decoration: none; padding-block: 14px; margin-block: -14px; }
 .tag { font-size: 14px; line-height: 1; padding: 6px 10px; border: 1.5px solid currentColor; border-radius: 99px; white-space: nowrap; }
 nav { margin-left: auto; display: flex; gap: 28px; }
 nav a { text-decoration: none; font-weight: 600; font-size: 16px; padding: 10px 0; }
@@ -57,16 +58,19 @@ nav a:hover { text-decoration: underline; text-underline-offset: 6px; text-decor
 dl { margin: 6px 0 0; display: flex; flex-wrap: wrap; gap: 14px 40px; }
 dt { font-size: 15px; opacity: .8; }
 dd { margin: 0; font-weight: 700; font-size: 21px; }
-/* the row of bottles gets extra height so there is time for them to slide past */
-.lineup { height: 330vh; height: 330svh; color: var(--ember); }
+/* the row of bottles. more height here means more scrolling before the next section */
+.lineup { height: 175vh; height: 175svh; color: var(--ember); }
 .lineup .pin { align-items: flex-start; justify-content: center; padding-top: clamp(76px, 11vh, 120px); text-align: center; }
 .lineup h2 { font-size: clamp(28px, 3.7vw, 62px); }
 /* text fades in and out with the scenes, but not if someone has motion turned off */
 .fade .copy, .fade .lineup h2 { opacity: var(--o, 1); translate: 0 calc((1 - var(--o, 1)) * 40px); }
+.fade .copy, .fade .lineup h2 { will-change: opacity, translate; }
+.flat .lineup { color: var(--cream); }
 
-/* normal sections after the 3D part */
-#after { position: relative; z-index: 2; }
-.inside { background: var(--cream); color: var(--ember); padding-block: clamp(70px, 9vw, 150px); }
+/* normal sections after the 3D part. the top of the cream one is see-through and slides up over the bottles, so there's no line across the screen */
+#after { position: relative; z-index: 2; margin-top: -28vh; margin-top: -28svh; }
+.inside { background: linear-gradient(transparent, var(--cream) 28vh); color: var(--ember); padding-block: clamp(50px, 12vh, 110px) clamp(70px, 9vw, 150px); }
+.flat ~ #after .inside { background: var(--cream); }
 .two { display: grid; grid-template-columns: 1.05fr 1fr; gap: clamp(32px, 6vw, 100px); align-items: center; }
 figure { margin: 0 0 0 calc(var(--gut) * -1); }
 figure img { width: 100%; aspect-ratio: 4 / 5; object-fit: cover; }
@@ -111,4 +115,11 @@ footer .wrap { display: grid; grid-template-columns: auto minmax(0, 62ch); justi
   dl { gap: 10px 26px; } dd { font-size: 18px; }
   footer .wrap { grid-template-columns: 1fr; }
 }
-@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } * { transition: none !important; } }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+
+/* sections below the 3D ease up into place */
+.rise { opacity: 0; translate: 0 36px; transition: opacity .9s, translate 1.1s cubic-bezier(.2, .7, .2, 1), color .25s; }
+.rise.in { opacity: 1; translate: 0 0; }
+/* needed by lenis */
+html.lenis { height: auto; }
+.lenis.lenis-stopped { overflow: clip; }
