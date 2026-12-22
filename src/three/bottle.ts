@@ -4,11 +4,6 @@ import labelUrl from '../assets/label.webp'
 import neckUrl from '../assets/neck.webp'
 import woodUrl from '../assets/wood.webp'
 import sauceUrl from '../assets/sauce.webp'
-// Half size ones for phones. You can't see the difference and they need a quarter of the memory
-import labelSmall from '../assets/label-small.webp'
-import neckSmall from '../assets/neck-small.webp'
-import woodSmall from '../assets/wood-small.webp'
-import sauceSmall from '../assets/sauce-small.webp'
 
 // All the sizes here were traced off a photo of the bottle, so 1 unit = 400
 // pixels in that photo. That's why the numbers look so random
@@ -28,11 +23,10 @@ function smooth(pts: [number, number][], n: number) {
 }
 
 export type Textures = Awaited<ReturnType<typeof loadTextures>>
-type Part = 'glass' | 'sauce' | 'cap' | 'insert' | 'label' | 'neck'
-export type Kit = { geo: Record<Part, THREE.BufferGeometry>; mat: Record<Part, THREE.Material> }
+export type Kit = ReturnType<typeof makeKit>
 
 // Loads the four images and reports progress for the loading drop
-export async function loadTextures(tier: Tier, maxAniso: number, onProgress: (k: number) => void) {
+export async function loadTextures(maxAniso: number, onProgress: (k: number) => void) {
   const loader = new THREE.TextureLoader()
   let done = 0
   const load = async (url: string) => {
@@ -43,16 +37,15 @@ export async function loadTextures(tier: Tier, maxAniso: number, onProgress: (k:
     onProgress(++done / 4)
     return t
   }
-  const [label, neck, wood, sauce] = await Promise.all((tier === 'high' ? [labelUrl, neckUrl, woodUrl, sauceUrl] : [labelSmall, neckSmall, woodSmall, sauceSmall]).map(load))
+  const [label, neck, wood, sauce] = await Promise.all([labelUrl, neckUrl, woodUrl, sauceUrl].map(load))
   return { label, neck, wood, sauce }
 }
 
-// Builds the shapes and materials once so every bottle can share them. Pass in another
-// kit to borrow its materials and get rougher shapes, for bottles that are small on screen
-export function makeKit(tex: Textures, grain: THREE.Texture | null, tier: Tier, borrow?: Kit): Kit {
+// Builds the shapes and materials once so every bottle can share them
+export function makeKit(tex: Textures, grain: THREE.Texture | null, tier: Tier) {
   const high = tier === 'high'
-  const seg = high ? 128 : borrow ? 36 : 64
-  const wall = smooth(SHOULDER, high ? 72 : borrow ? 22 : 36)
+  const seg = high ? 128 : 64
+  const wall = smooth(SHOULDER, high ? 72 : 36)
 
   const glassPts = [
     v(0.0001, -1.445), v(0.2, -1.45), v(0.27, -1.47), v(0.3, -1.4875), v(0.325, -1.4845), v(0.345, -1.472), v(0.357, -1.45), v(0.363, -1.42),
@@ -111,7 +104,6 @@ export function makeKit(tex: Textures, grain: THREE.Texture | null, tier: Tier, 
     label: strip(0.3662, -1.275, 0.3645, 0.1675, Math.PI),
     neck: strip(0.2125, 0.5375, 0.1872, 1.0375, -Math.PI / 2),
   }
-  if (borrow) return { geo, mat: borrow.mat }
   // Repeat the sauce texture so the little flecks stay small
   tex.sauce.repeat.set(3, 3)
 
@@ -121,24 +113,14 @@ export function makeKit(tex: Textures, grain: THREE.Texture | null, tier: Tier, 
   // screens get it
   const glass = high
     ? new THREE.MeshPhysicalMaterial({ color: '#ffffff', transmission: 1, thickness: 0.09, ior: 1.52, roughness: 0.05, roughnessMap: grain, bumpMap: grain, bumpScale: 0.18, specularIntensity: 1, envMapIntensity: 1.75, attenuationColor: new THREE.Color('#dcecdf'), attenuationDistance: 0.9 })
-    : new THREE.MeshStandardMaterial({ color: '#3a2a24', transparent: true, roughness: 0.02, envMapIntensity: 4, depthWrite: false })
-  // Two coats of varnish and fuzzy edges cost nearly double per pixel, so the light
-  // version mostly makes do with one shiny surface
-  const mat = high ? {
+    : new THREE.MeshPhysicalMaterial({ color: '#3a2a24', transparent: true, roughness: 0.03, clearcoat: 1, clearcoatRoughness: 0.02, envMapIntensity: 1.6, depthWrite: false })
+  const mat = {
     glass,
-    sauce: new THREE.MeshPhysicalMaterial({ map: tex.sauce, color: '#d8a898', roughness: 0.45, emissive: '#6a1203', emissiveIntensity: 0.2, envMapIntensity: 0.5 }),
+    sauce: new THREE.MeshPhysicalMaterial({ map: tex.sauce, color: '#d8a898', roughness: 0.45, clearcoat: high ? 0 : 0.9, clearcoatRoughness: 0.05, emissive: '#6a1203', emissiveIntensity: 0.2, envMapIntensity: 0.5 }),
     cap: new THREE.MeshPhysicalMaterial({ map: tex.wood, vertexColors: true, bumpMap: tex.wood, bumpScale: 0.6, roughness: 0.58, sheen: 0.25, sheenRoughness: 0.6, sheenColor: new THREE.Color('#fff0d8'), envMapIntensity: 0.8 }),
     insert: new THREE.MeshPhysicalMaterial({ color: '#f5f1e8', roughness: 0.35, clearcoat: 0.4, side: THREE.DoubleSide }),
     label: new THREE.MeshPhysicalMaterial({ map: tex.label, alphaTest: 0.5, ...paper }),
     neck: new THREE.MeshPhysicalMaterial({ map: tex.neck, ...paper }),
-  } : {
-    glass,
-    // Keeps its clear coat, because that's the bright streak you see down the glass
-    sauce: new THREE.MeshPhysicalMaterial({ map: tex.sauce, color: '#d8a898', roughness: 0.45, clearcoat: 0.9, clearcoatRoughness: 0.05, emissive: '#6a1203', emissiveIntensity: 0.2, envMapIntensity: 0.5 }),
-    cap: new THREE.MeshStandardMaterial({ map: tex.wood, vertexColors: true, bumpMap: tex.wood, bumpScale: 0.6, roughness: 0.58, envMapIntensity: 0.9 }),
-    insert: new THREE.MeshStandardMaterial({ color: '#f5f1e8', roughness: 0.3, side: THREE.DoubleSide }),
-    label: new THREE.MeshStandardMaterial({ map: tex.label, alphaTest: 0.5, roughness: 0.42, envMapIntensity: 0.85 }),
-    neck: new THREE.MeshStandardMaterial({ map: tex.neck, roughness: 0.42, envMapIntensity: 0.85 }),
   }
   // Cheaper glass for phones: see-through front on, brighter at the edges and
   // wherever a light reflects

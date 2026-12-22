@@ -14,7 +14,7 @@ const early = (): Plugin => ({
       return [
         ...find(/holtwood.*400.*woff2$|besley-latin-wght.*woff2$/).map((href) => ({ tag: 'link', attrs: { rel: 'preload', as: 'font', type: 'font/woff2', crossorigin: '', href }, injectTo: 'head' as const })),
         ...find(/stage-.*js$/).map((href) => ({ tag: 'link', attrs: { rel: 'modulepreload', crossorigin: '', href }, injectTo: 'head' as const })),
-        ...find(/(label|neck|wood|sauce)-small.*webp$/).map((href) => ({ tag: 'link', attrs: { rel: 'preload', as: 'image', type: 'image/webp', crossorigin: '', media: SMALL, href }, injectTo: 'head' as const })),
+        ...find(/(label|neck|wood|sauce)-.*webp$/).map((href) => ({ tag: 'link', attrs: { rel: 'preload', as: 'image', type: 'image/webp', crossorigin: '', media: SMALL, href }, injectTo: 'head' as const })),
       ]
     },
   },

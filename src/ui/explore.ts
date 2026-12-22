@@ -89,6 +89,8 @@ export function makeExplore(calm: MediaQueryList, onChange: () => void) {
     onChange()
   }
   range.addEventListener('input', showHeat)
+  // Each tap moves on to the next one, then round to the start again
+  $('heat-next').addEventListener('click', () => { range.value = String((Number(range.value) + 1) % HEAT.length); showHeat() })
   showHeat() // browsers remember the slider when you reload
 
   let place = ''

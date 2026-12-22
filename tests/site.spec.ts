@@ -94,7 +94,8 @@ test.describe('with 3D', () => {
     await arbol.click(); await expect(page.locator('#pepper-note')).toContainText('go in together')
     await scene(page, 3.05)
     await expect(page.locator('#heat-range')).toBeVisible()
-    await page.locator('#heat-range').focus(); await page.keyboard.press('ArrowRight')
+    if (page.viewportSize()!.width <= 820) await page.locator('#heat-next').click()
+    else { await page.locator('#heat-range').focus(); await page.keyboard.press('ArrowRight') }
     await expect(page.locator('#heat-out')).toContainText('Jalapeño')
     await expect(page.locator('#heat-range')).toHaveAttribute('aria-valuetext', /Jalapeño/)
     await scene(page, 4.1)
@@ -195,17 +196,6 @@ test.describe('when things go wrong', () => {
     await expect(page.locator('#grab')).toBeHidden()
     expect(bad).toEqual([])
   })
-  test('small screens only download the small pictures', async ({ page }) => {
-    const got: string[] = []
-    page.on('request', (r) => { if (/webp/.test(r.url())) got.push(r.url().split('/').pop()!) })
-    await page.setViewportSize({ width: 412, height: 915 })
-    await page.goto('/'); await live(page)
-    for (const name of ['label', 'neck', 'wood', 'sauce']) {
-      const mine = got.filter((u) => u.startsWith(name))
-      expect(mine.length, name).toBeGreaterThan(0)
-      expect(mine.every((u) => u.startsWith(name + '-small')), name).toBe(true)
-    }
-  })
   test('a missing texture falls back to the picture', async ({ page }) => {
     await page.route(/label.*webp/, (r) => r.abort())
     await page.goto('/?tier=low'); await flat(page)
@@ -248,7 +238,7 @@ test.describe('fits every screen', () => {
       const spill = await page.locator('.stop .copy').evaluateAll((l) => l.map((e) => { const p = e.closest('.pin')!.getBoundingClientRect(), c = e.getBoundingClientRect(); return { id: e.closest('section')!.id, over: Math.round(Math.max(p.top - c.top, c.bottom - p.bottom, -c.left, c.right - p.right)) } }).filter((x) => x.over > 0))
       expect(spill).toEqual([])
       // Big enough to tap
-      const tiny = await page.locator('a, button, summary, input').evaluateAll((l) => l.filter((e) => (e as HTMLElement).offsetParent && !e.closest('.skip, #menu, footer') && e.getBoundingClientRect().height < 44).map((e) => `${e.textContent} ${Math.round(e.getBoundingClientRect().height)}`))
+      const tiny = await page.locator('a, button, summary, input').evaluateAll((l) => l.filter((e) => (e as HTMLElement).offsetParent && !e.closest('.skip, #menu, footer') && getComputedStyle(e).pointerEvents !== 'none' && e.getBoundingClientRect().height < 44).map((e) => `${e.textContent} ${Math.round(e.getBoundingClientRect().height)}`))
       expect(tiny).toEqual([])
     })
   }

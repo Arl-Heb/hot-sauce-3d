@@ -20,7 +20,7 @@ export function makeScroll(opts: { calm: MediaQueryList; onChange: () => void })
   let vh = 1, unit = 1, afterTop = 1, end = 1, boxes: Box[] = [], lightBoxes: Box[] = [], linkTops: number[] = []
   const state = { t: 0, visible: true, out: LAST + 0.6 }
   let y = scrollY, turned = scrollY, away = false, ink: boolean | undefined, current = -2, read = -1
-  const faded: number[] = []
+  const faded: number[] = [], phone = matchMedia('(max-width: 820px)')
 
   function measure() {
     vh = stops[0].querySelector<HTMLElement>('.pin')!.offsetHeight
@@ -48,10 +48,11 @@ export function makeScroll(opts: { calm: MediaQueryList; onChange: () => void })
       if ((o === 0) !== (faded[i] === 0)) stops[i].querySelector('.copy')?.classList.toggle('gone', o === 0)
       stops[i].style.setProperty('--o', String((faded[i] = o)))
     })
-    // Past the 3D the menu gets out of the way going down and comes back going up.
+    // The menu gets out of the way going down and comes back going up. On phones that's
+    // from the start, since there's less room. On bigger screens it waits until after the 3D.
     // It needs a proper move in one direction, so a shaky thumb doesn't set it off
     if (away ? y > turned : y < turned) turned = y
-    const hide = y > afterTop - vh * 0.3 && (away ? turned - y < 30 : y - turned > 60)
+    const hide = y > (phone.matches ? vh * 0.12 : afterTop - vh * 0.3) && (away ? turned - y < 30 : y - turned > 60)
     if (hide !== away) { header.classList.toggle('away', (away = hide)); turned = y }
     // Swap the menu to dark text when it's over a light section
     const isInk = (at: number) => (state.t > 3.5 && at < afterTop && !document.documentElement.classList.contains('flat')) || lightBoxes.some((b) => b.top < at && b.bottom > at)

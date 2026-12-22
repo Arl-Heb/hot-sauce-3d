@@ -48,7 +48,7 @@ export async function createStage(canvas: HTMLCanvasElement, opts: { tier: Tier;
 
   let tex: Awaited<ReturnType<typeof loadTextures>>
   try {
-    tex = await loadTextures(tier, Math.min(high ? 8 : 4, renderer.capabilities.getMaxAnisotropy()), (k) => opts.onProgress?.(k * 0.6))
+    tex = await loadTextures(Math.min(8, renderer.capabilities.getMaxAnisotropy()), (k) => opts.onProgress?.(k * 0.6))
   } catch (e) { renderer.dispose(); throw e }
 
   const scene = new THREE.Scene()
@@ -83,15 +83,15 @@ export async function createStage(canvas: HTMLCanvasElement, opts: { tier: Tier;
   // lighter bottle, since they're small on screen and there's a lot of them. The
   // first one takes over from the main bottle halfway through
   const COUNT = 9
-  const lightKit = makeKit(tex, null, 'low', high ? undefined : kit)
+  const lightKit = high ? makeKit(tex, null, 'low') : kit
   const line = Array.from({ length: COUNT }, () => { const b = makeBottle(lightKit); b.group.visible = false; scene.add(b.group); return b })
-  const sign = makeSign(!high)
+  const sign = makeSign()
   scene.add(sign)
 
   // Peppers and garlic floating at different distances, which is where most of
   // the depth comes from
-  const skin = !high ? new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.24, envMapIntensity: 1.05 }) : new THREE.MeshPhysicalMaterial({ vertexColors: true, roughness: 0.36, roughnessMap: grain, bumpMap: grain, bumpScale: 0.7, clearcoat: 0.75, clearcoatRoughness: 0.2, envMapIntensity: 0.95 })
-  const matte = !high ? new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.5, envMapIntensity: 0.8 }) : new THREE.MeshPhysicalMaterial({ vertexColors: true, roughness: 0.55, bumpMap: grain, bumpScale: 0.5, sheen: 0.3, sheenColor: new THREE.Color('#fff2dc'), envMapIntensity: 0.7 })
+  const skin = new THREE.MeshPhysicalMaterial({ vertexColors: true, roughness: 0.36, roughnessMap: grain, bumpMap: grain, bumpScale: 0.7, clearcoat: 0.75, clearcoatRoughness: 0.2, envMapIntensity: 0.95 })
+  const matte = new THREE.MeshPhysicalMaterial({ vertexColors: true, roughness: 0.55, bumpMap: grain, bumpScale: 0.5, sheen: 0.3, sheenColor: new THREE.Color('#fff2dc'), envMapIntensity: 0.7 })
   const r = rng(23), between = (a: number, b: number) => a + r() * (b - a), tint = new THREE.Color()
   type Kind = 'arbol' | 'piquin' | 'other'
   const layer = (kind: Kind, geo: THREE.BufferGeometry, mat: THREE.Material, field: number, ring: number, size: [number, number]) => {
