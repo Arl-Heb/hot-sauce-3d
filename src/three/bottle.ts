@@ -1,8 +1,9 @@
 import * as THREE from 'three'
-import labelUrl from './assets/label.webp'
-import neckUrl from './assets/neck.webp'
-import woodUrl from './assets/wood.webp'
-import sauceUrl from './assets/sauce.webp'
+import type { Tier } from '../config'
+import labelUrl from '../assets/label.webp'
+import neckUrl from '../assets/neck.webp'
+import woodUrl from '../assets/wood.webp'
+import sauceUrl from '../assets/sauce.webp'
 
 // All the sizes here were traced off a photo of the bottle, so 1 unit = 400
 // pixels in that photo. That's why the numbers look so random
@@ -21,6 +22,7 @@ function smooth(pts: [number, number][], n: number) {
   return c.getPoints(n).map((p) => v(p.x, p.y))
 }
 
+export type Textures = Awaited<ReturnType<typeof loadTextures>>
 export type Kit = ReturnType<typeof makeKit>
 
 // Loads the four images and reports progress for the loading drop
@@ -40,7 +42,8 @@ export async function loadTextures(maxAniso: number, onProgress: (k: number) => 
 }
 
 // Builds the shapes and materials once so every bottle can share them
-export function makeKit(tex: Awaited<ReturnType<typeof loadTextures>>, high: boolean) {
+export function makeKit(tex: Textures, grain: THREE.Texture, tier: Tier) {
+  const high = tier === 'high'
   const seg = high ? 128 : 64
   const wall = smooth(SHOULDER, high ? 72 : 36)
 
@@ -51,10 +54,11 @@ export function makeKit(tex: Awaited<ReturnType<typeof loadTextures>>, high: boo
     v(0.1862, 1.035), v(0.19, 1.044), v(0.198, 1.05), v(0.202, 1.062), v(0.2, 1.076), v(0.19, 1.085), v(0.17, 1.092),
     v(0.158, 1.1), v(0.15, 1.115), v(0.15, 1.17), v(0.148, 1.183), v(0.142, 1.19), v(0.132, 1.19), v(0.126, 1.183), v(0.124, 1.17), v(0.124, 1.0),
   ]
-  // The sauce is the same shape as the glass, just slightly smaller
+  // The sauce is the same shape as the glass, just slightly smaller. It stops well
+  // short of the bottom, because the base of a real bottle is a thick lump of glass
   const inset = 0.017
   const saucePts = [
-    v(0.0001, -1.405), v(0.27, -1.41), v(0.32, -1.4), v(0.34, -1.375), v(0.3465, -1.34),
+    v(0.0001, -1.36), v(0.24, -1.372), v(0.31, -1.37), v(0.336, -1.345), v(0.3455, -1.3),
     ...wall.map((p) => v(p.x - inset, p.y)), v(0.168, 1.01), ...(high ? [] : [v(0.15, 1.05), v(0.138, 1.09), v(0.138, 1.165)]), v(0.0001, high ? 1.0 : 1.17),
   ]
 
@@ -71,7 +75,16 @@ export function makeKit(tex: Awaited<ReturnType<typeof loadTextures>>, high: boo
     // Run the wood grain straight through the ball like real timber, instead of
     // wrapping it around like a sticker
     const p = capGeo.attributes.position, uv = capGeo.attributes.uv
-    for (let i = 0; i < p.count; i++) uv.setXY(i, p.getX(i) * 1.7 + 0.5, (p.getY(i) + p.getZ(i)) * 1.1 + 0.5)
+    const shade = new Float32Array(p.count * 3)
+    for (let i = 0; i < p.count; i++) {
+      const x = p.getX(i), y = p.getY(i), z = p.getZ(i)
+      uv.setXY(i, x * 1.7 + 0.5, (y + z) * 1.1 + 0.5)
+      // Darker in the hollow and around the bottom edge, where less light gets in
+      const inside = Math.hypot(x, z) < 0.156 && y < 0.03
+      const k = inside ? 0.28 : 0.62 + 0.38 * THREE.MathUtils.smoothstep(y, -0.2, -0.02)
+      shade.set([k, k * (inside ? 0.86 : 0.95), k * (inside ? 0.74 : 0.88)], i * 3)
+    }
+    capGeo.setAttribute('color', new THREE.BufferAttribute(shade, 3))
   }
   // The white plastic shaker bit you see once the cap is off
   const insertGeo = new THREE.LatheGeometry([v(0.022, 1.1), v(0.022, 1.2), v(0.027, 1.206), v(0.05, 1.206), v(0.06, 1.2), v(0.112, 1.2), v(0.132, 1.206), v(0.143, 1.205), v(0.147, 1.198), v(0.147, 1.188)], seg)
@@ -94,16 +107,17 @@ export function makeKit(tex: Awaited<ReturnType<typeof loadTextures>>, high: boo
   // Repeat the sauce texture so the little flecks stay small
   tex.sauce.repeat.set(3, 3)
 
-  const paper = { roughness: 0.42, clearcoat: 0.35, clearcoatRoughness: 0.32, envMapIntensity: 0.75 }
+  // Printed paper with a light varnish, and a touch of texture so it isn't plastic
+  const paper = { roughness: 0.5, roughnessMap: grain, bumpMap: grain, bumpScale: 0.12, clearcoat: 0.32, clearcoatRoughness: 0.3, envMapIntensity: 0.8 }
   // Real refraction looks best but it draws the scene twice, so only bigger
   // screens get it
   const glass = high
-    ? new THREE.MeshPhysicalMaterial({ color: '#ffffff', transmission: 1, thickness: 0.06, ior: 1.5, roughness: 0.02, specularIntensity: 1, envMapIntensity: 1.7, attenuationColor: new THREE.Color('#e9f2ea'), attenuationDistance: 1.4 })
+    ? new THREE.MeshPhysicalMaterial({ color: '#ffffff', transmission: 1, thickness: 0.09, ior: 1.52, roughness: 0.05, roughnessMap: grain, bumpMap: grain, bumpScale: 0.18, specularIntensity: 1, envMapIntensity: 1.75, attenuationColor: new THREE.Color('#dcecdf'), attenuationDistance: 0.9 })
     : new THREE.MeshPhysicalMaterial({ color: '#3a2a24', transparent: true, roughness: 0.03, clearcoat: 1, clearcoatRoughness: 0.02, envMapIntensity: 1.6, depthWrite: false })
   const mat = {
     glass,
     sauce: new THREE.MeshPhysicalMaterial({ map: tex.sauce, color: '#d8a898', roughness: 0.45, clearcoat: high ? 0 : 0.9, clearcoatRoughness: 0.05, emissive: '#6a1203', emissiveIntensity: 0.2, envMapIntensity: 0.5 }),
-    cap: new THREE.MeshPhysicalMaterial({ map: tex.wood, bumpMap: tex.wood, bumpScale: 0.35, roughness: 0.62, sheen: 0.25, sheenRoughness: 0.6, sheenColor: new THREE.Color('#fff0d8'), envMapIntensity: 0.8 }),
+    cap: new THREE.MeshPhysicalMaterial({ map: tex.wood, vertexColors: true, bumpMap: tex.wood, bumpScale: 0.6, roughness: 0.58, clearcoat: 0.12, clearcoatRoughness: 0.5, sheen: 0.25, sheenRoughness: 0.6, sheenColor: new THREE.Color('#fff0d8'), envMapIntensity: 0.8 }),
     insert: new THREE.MeshPhysicalMaterial({ color: '#f5f1e8', roughness: 0.35, clearcoat: 0.4, side: THREE.DoubleSide }),
     label: new THREE.MeshPhysicalMaterial({ map: tex.label, alphaTest: 0.5, ...paper }),
     neck: new THREE.MeshPhysicalMaterial({ map: tex.neck, ...paper }),
@@ -121,6 +135,8 @@ export function makeKit(tex: Awaited<ReturnType<typeof loadTextures>>, high: boo
     sh.fragmentShader = sh.fragmentShader.replace('#include <opaque_fragment>', `
       float facing = clamp(dot(normalize(vViewPosition), normal), 0.0, 1.0);
       outgoingLight *= mix(vec3(0.34, 0.2, 0.16), vec3(1.0), smoothstep(0.0, 0.75, facing));
+      // A bit of light comes through from behind, strongest just inside the edge
+      outgoingLight += vec3(0.34, 0.045, 0.0) * pow(1.0 - facing, 1.5) * smoothstep(0.02, 0.3, facing) * 0.55;
       #include <opaque_fragment>`)
   }
   return { geo, mat }

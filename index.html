@@ -2,80 +2,145 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Hot sauce 3D concept</title>
-  <meta name="description" content="An unofficial 3D website concept for Cholula Original hot sauce.">
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23c5180f'/%3E%3Cpath d='M16 5c5 7 7 10 7 14a7 7 0 0 1-14 0c0-4 2-7 7-14z' fill='%23ffc21f'/%3E%3C/svg%3E">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Shake it on: a Cholula Original 3D concept (unofficial)</title>
+  <meta name="description" content="An unofficial 3D design concept for Cholula Original hot sauce. Turn the bottle, pop the wooden cap, meet the peppers and see where it sits on the heat scale.">
+  <!-- Personal project using a real brand, so search engines are asked to leave it out -->
   <meta name="robots" content="noindex">
-  <meta name="theme-color" content="#6f0709">
+  <meta name="theme-color" content="#64060a">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Shake it on: a 3D hot sauce concept">
+  <meta property="og:description" content="An unofficial 3D design concept for Cholula Original. Not connected to Cholula or McCormick.">
+  <meta property="og:url" content="https://hot-sauce-3d.vercel.app/">
+  <meta property="og:image" content="https://hot-sauce-3d.vercel.app/share.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="A bottle of Cholula Original in front of the words Shake it on">
+  <meta name="twitter:card" content="summary_large_image">
+  <noscript><style>#loader, .needs-3d { display: none !important; } #poster { display: block !important; }</style></noscript>
 </head>
 <body>
   <a class="skip" href="#inside">Skip the 3D intro</a>
   <!-- 3D scene, with a still picture for devices that can't run it -->
-  <div id="stage" aria-hidden="true"><canvas id="c"></canvas><img id="poster" alt=""></div>
-  <div id="loader" role="status"><span class="drop"><i></i></span><span class="sr">Loading the bottle</span></div>
+  <div id="stage" aria-hidden="true">
+    <canvas id="c"></canvas>
+    <picture><source media="(max-aspect-ratio: 85/100)" srcset="/src/assets/poster-tall.webp"><img id="poster" src="/src/assets/poster.webp" alt="" width="1600" height="900" loading="lazy"></picture>
+  </div>
+  <div id="loader" role="status"><span class="drop"><i></i></span><span class="sr">Loading the 3D bottle</span></div>
 
   <!-- Menu, stays at the top -->
   <header>
     <a class="name" href="#top">Cholula Original</a>
     <span class="tag">Unofficial concept</span>
-    <nav aria-label="Main"><a href="#bottle">The bottle</a><a href="#inside">Inside</a><a href="#eat">Put it on</a></nav>
+    <nav class="links" aria-label="Main"><a href="#bottle">The bottle</a><a href="#heat">Heat</a><a href="#inside">Inside</a><a href="#eat">Put it on</a></nav>
+    <button class="menu-button" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="menu">Menu</button>
   </header>
+  <dialog id="menu" aria-label="Menu">
+    <div class="menu-top"><span class="name">Cholula Original</span><button class="menu-close" type="button">Close</button></div>
+    <nav aria-label="Main"><a href="#bottle">The bottle</a><a href="#peppers">Two peppers</a><a href="#heat">Heat</a><a href="#inside">Inside</a><a href="#eat">Put it on</a></nav>
+    <p>An unofficial design concept. Not connected to Cholula or McCormick.</p>
+  </dialog>
+
+  <!-- Little bottle that empties as you scroll -->
+  <svg id="gauge" class="needs-3d" viewBox="0 0 30 100" aria-hidden="true">
+    <defs><clipPath id="gauge-shape"><path d="M11 17h8v17c0 7 8 9 8 18v42a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4V52c0-9 8-11 8-18z"/></clipPath></defs>
+    <rect id="gauge-fill" clip-path="url(#gauge-shape)" x="0" y="17" width="30" height="83"/>
+    <path class="glass" d="M11 17h8v17c0 7 8 9 8 18v42a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4V52c0-9 8-11 8-18z"/>
+    <path class="cap" d="M9.5 15.5C6 10 9 2 15 2s9 8 5.5 13.5z"/>
+  </svg>
 
   <main>
     <!-- Scroll scenes: the text for each one, the 3D happens behind -->
     <div id="track">
-      <section class="stop hero" id="top"><div class="pin"><div class="copy left">
-        <h1>Shake<br>it on.</h1>
-        <p>Cholula Original hot sauce, with arbol and piquin peppers under a wooden cap.</p>
+      <!-- Sits right on top of the 3D bottle so you can grab it -->
+      <div id="grab" class="needs-3d" role="slider" tabindex="0" aria-label="Turn the bottle" aria-valuemin="0" aria-valuemax="359" aria-valuenow="0" aria-valuetext="Label facing you" hidden></div>
+
+      <section class="stop hero" id="top" aria-labelledby="t-hero"><div class="pin"><div class="copy">
+        <h1 id="t-hero"><span>Shake</span> <span>it on.</span></h1>
+        <p class="lead">Arbol and piquin peppers, blended with spices and kept under a wooden cap.</p>
         <div class="row"><a class="btn" href="#bottle">See the bottle</a><a class="btn line" href="#inside">What’s inside</a></div>
       </div></div></section>
 
-      <section class="stop" id="bottle"><div class="pin"><div class="copy right">
-        <h2>Pop<br>the top.</h2>
-        <p>You know it from across the table. A turned wooden ball on a glass neck, and a shaker underneath.</p>
+      <section class="stop" id="bottle" aria-labelledby="t-cap"><div class="pin"><div class="copy right">
+        <h2 id="t-cap">Pop <br>the top.</h2>
+        <p class="lead">You know it from across the table. A turned wooden ball on a glass neck, and a shaker underneath.</p>
+        <button class="btn line needs-3d" id="cap" type="button">Put the cap back on</button>
       </div></div></section>
 
-      <section class="stop"><div class="pin"><div class="copy left">
-        <h2>Two<br>peppers.</h2>
-        <p>Arbol is the long, slim one. Piquin is the tiny one. They go in together with garlic and spices.</p>
+      <section class="stop" id="peppers" aria-labelledby="t-peppers"><div class="pin"><div class="copy left">
+        <h2 id="t-peppers">Two <br>peppers.</h2>
+        <div class="pick" role="group" aria-label="Pick a pepper">
+          <button type="button" aria-pressed="false" data-pepper="arbol">Arbol</button>
+          <button type="button" aria-pressed="false" data-pepper="piquin">Piquin</button>
+        </div>
+        <p class="lead" id="pepper-note" aria-live="polite">Arbol is the long, slim one. Piquin is the tiny one. They go in together with garlic and spices.</p>
       </div></div></section>
 
-      <section class="stop"><div class="pin"><div class="copy right">
-        <h2>Medium<br>heat.</h2>
-        <p>Enough fire to notice, with room left to taste your food.</p>
-        <dl><div><dt>Peppers</dt><dd>Arbol, piquin</dd></div><div><dt>Heat</dt><dd>Medium</dd></div><div><dt>Bottle</dt><dd>150 ml</dd></div></dl>
+      <section class="stop" id="heat" aria-labelledby="t-heat"><div class="pin"><div class="copy right">
+        <h2 id="t-heat">Medium <br>heat.</h2>
+        <p class="lead">Enough fire to notice, with room left to taste your food.</p>
+        <div class="scale">
+          <label for="heat-range">Slide to compare</label>
+          <input id="heat-range" type="range" min="0" max="4" step="1" value="1" aria-valuetext="Cholula Original, 1,000 to 2,000 Scoville units">
+          <output id="heat-out" for="heat-range"><b>Cholula Original</b><span>1,000 to 2,000 Scoville units</span></output>
+        </div>
       </div></div></section>
 
-      <section class="stop lineup"><div class="pin"><h2>One for every table.</h2></div></section>
+      <section class="stop lineup" id="table" aria-labelledby="t-table"><div class="pin">
+        <h2 id="t-table">One for every table.</h2>
+        <div id="slide" class="needs-3d" role="slider" tabindex="0" aria-label="Slide the row of bottles" aria-valuemin="1" aria-valuemax="9" aria-valuenow="1" aria-valuetext="Bottle 1 of 9 in the middle"></div>
+      </div></section>
     </div>
 
     <!-- Everything after the 3D part -->
     <div id="after">
-      <section class="inside" id="inside">
+      <section class="inside" id="inside" aria-labelledby="t-inside">
         <div class="wrap two">
-          <figure><img id="still-a" alt="Cholula Original bottle lying among red and green chillies" decoding="async"></figure>
+          <figure><img src="/src/assets/still-a.webp" alt="Cholula Original bottle lying among red and green chillies" width="1200" height="1500" decoding="async"></figure>
           <div>
-            <h2>What’s inside</h2>
-            <ol id="ingredients"></ol>
+            <h2 id="t-inside">What’s inside</h2>
+            <p class="lead">Seven things on the label. Tap one to see what it’s there for.</p>
+            <div class="ledger">
+              <details name="ingredient"><summary>Water</summary><p>Carries everything else, and keeps it loose enough to shake.</p></details>
+              <details name="ingredient" open><summary>Peppers</summary><p>Arbol and piquin. This is where the heat and the red come from.</p></details>
+              <details name="ingredient"><summary>Salt</summary><p>Brings the other flavours forward.</p></details>
+              <details name="ingredient"><summary>Vinegar</summary><p>The tang, and part of why the sauce keeps so well.</p></details>
+              <details name="ingredient"><summary>Garlic powder</summary><p>The savoury bit you taste after the heat.</p></details>
+              <details name="ingredient"><summary>Spices</summary><p>The label doesn’t say which ones.</p></details>
+              <details name="ingredient"><summary>Xanthan gum</summary><p>A thickener. It stops the sauce separating in the bottle.</p></details>
+            </div>
             <p class="small">Ingredients as listed by McCormick for the 5 fl oz bottle.</p>
           </div>
         </div>
       </section>
 
-      <section class="eat" id="eat">
+      <section class="eat" id="eat" aria-labelledby="t-eat">
         <div class="wrap">
-          <h2>Put it on</h2>
-          <ul id="foods"></ul>
+          <h2 id="t-eat">Put it on</h2>
+          <ul id="foods">
+            <li><b>Eggs</b><span>Fried, scrambled or on toast</span></li>
+            <li><b>Pizza</b><span>Straight onto the hot cheese</span></li>
+            <li><b>Rice and beans</b><span>Stirred through at the end</span></li>
+            <li><b>Tacos</b><span>Last thing before you fold</span></li>
+            <li><b>Drinks</b><span>A few drops in a michelada</span></li>
+          </ul>
         </div>
       </section>
 
-      <section class="macro"><img id="still-b" alt="Close view of the open bottle neck with drops of sauce in the air" decoding="async"></section>
+      <section class="macro" aria-labelledby="t-keep">
+        <img src="/src/assets/still-b.webp" alt="Close view of the open bottle neck with drops of sauce in the air" width="1920" height="1100" decoding="async">
+        <div class="wrap"><div>
+          <h2 id="t-keep">Leave it out.</h2>
+          <p class="lead">It doesn’t need the fridge. McCormick says it’s best within six months of opening.</p>
+        </div></div>
+      </section>
 
-      <section class="end">
+      <section class="end" aria-labelledby="t-end">
         <div class="wrap">
-          <h2>Go on,<br>shake it.</h2>
-          <a class="btn dark" href="#top">Back to the bottle</a>
+          <h2 id="t-end">Go on, <br>shake it.</h2>
+          <a class="btn dark" id="again" href="#top">Back to the bottle</a>
         </div>
       </section>
     </div>
@@ -84,7 +149,7 @@
   <!-- Footer, with the note that this isn't an official site -->
   <footer><div class="wrap">
     <p class="name">Cholula Original</p>
-    <p>This is an unofficial design concept. It is not made by, endorsed by or connected to Cholula or McCormick, and nothing is for sale here. The Cholula name and label belong to their owner.</p>
+    <p>This is an unofficial design concept. It is not made by, endorsed by or connected to Cholula or McCormick, and nothing is for sale here. The Cholula name and label belong to their owner. Heat and storage details come from McCormick’s Cholula FAQ, and the arbol and jalapeño ranges from Chili Pepper Madness.</p>
   </div></footer>
   <script type="module" src="/src/main.ts"></script>
 </body>
