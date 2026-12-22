@@ -70,10 +70,10 @@ function countStats() {
 
 // ─── The facts table ──────────────────────────────────────────────────────────
 // Returns what it drew and how tall it came out, so the label can size itself round it
-function facts(x, y, w, stats, phone) {
+function facts(x, y, w, stats, phone, roomy = 0) {
   const right = x + w;
   const size = phone ? 13 : 15;
-  const rowH = phone ? 25 : 28;
+  const rowH = (phone ? 27 : 30) + roomy;      // roomy spreads the rows out to match the other column
   const out = [];
   let at = y;
   let step = 0;
@@ -94,8 +94,9 @@ function facts(x, y, w, stats, phone) {
   at += 16;
   out.push(plain(x, at, 'Amount per site', phone ? 10 : 11, 700));
   at += phone ? 30 : 36;
-  out.push(plain(x, at, 'Lines of TypeScript', phone ? 19 : 24, 800));
-  out.push(`<text class="big" x="${n(right)}" y="${n(at + 2)}" font-size="${phone ? 26 : 34}" text-anchor="end" fill="${C.red}">${stats.lines.toLocaleString('en-NZ')}</text>`);
+  // kept small enough that the words and the number can't touch, whichever font a computer uses
+  out.push(plain(x, at, 'Lines of TypeScript', phone ? 15 : 18, 800));
+  out.push(`<text class="big" x="${n(right)}" y="${n(at + 2)}" font-size="${phone ? 24 : 30}" text-anchor="end" fill="${C.red}">${stats.lines.toLocaleString('en-NZ')}</text>`);
   rule(5, 10);
 
   // One fact per row, with a thin line under each
@@ -137,6 +138,7 @@ function smallPrint(x, y, w, stats, phone) {
     ['CONTAINS', `${stats.models === 0 ? 'No 3D model files' : `${stats.models} 3D model files`}. May contain traces of smooth scrolling.`],
     ['BEST SERVED', 'On a fast graphics card. Still works on a slow one.'],
     ['STORAGE', 'Scroll back up and it all plays in reverse.'],
+    ['DISCLAIMER', 'An unofficial design concept. Not made by, endorsed by or connected to Cholula or McCormick, and nothing is for sale.'],
   ];
   notes.forEach(([name, words], i) => {
     at += size + 6;
@@ -197,12 +199,16 @@ function picture(w, phone, stats) {
   const top = band + (phone ? 24 : 14);
   const colW = phone ? w - pad * 2 : (w - pad * 2 - 44) / 2;
 
-  const table = facts(pad, top, colW, stats, phone);
-  const print = phone
+  const print = phone ? null : smallPrint(pad + colW + 44, top + 6, colW, stats, phone);
+  // on the wide label, spread the table's rows so both columns finish level
+  const first = facts(pad, top, colW, stats, phone);
+  const spare = phone ? 0 : Math.max(print.height + 6 - first.height, 0);
+  const table = spare ? facts(pad, top, colW, stats, phone, Math.min(spare / 7, 12)) : first;
+  const printed = phone
     ? smallPrint(pad, top + table.height + 6, colW, stats, phone)
-    : smallPrint(pad + colW + 44, top + 6, colW, stats, phone);
+    : print;
   const button = phone ? 56 : 0;        // on a phone the try it button goes at the bottom
-  const h = (phone ? top + table.height + 6 + print.height + button : top + Math.max(table.height, print.height + 6)) + pad;
+  const h = (phone ? top + table.height + 6 + printed.height + button : top + Math.max(table.height, printed.height + 6)) + pad;
   const out = [];
 
   out.push(`<defs><linearGradient id="ramp"><stop offset="0" stop-color="#7fa33a"/><stop offset=".3" stop-color="${C.yellow}"/><stop offset=".65" stop-color="#ff7a1a"/><stop offset="1" stop-color="${C.red}"/></linearGradient>`
@@ -221,7 +227,7 @@ function picture(w, phone, stats) {
     + '</g>');
   if (phone) out.push(`<text class="plain" x="${pad}" y="68" font-size="10.5" font-weight="700" fill="${C.yellow}" letter-spacing="1.2">HOT SAUCE 3D, A SCROLL-THROUGH 3D WEBSITE</text>`);
 
-  out.push(table.body, print.body);
+  out.push(table.body, printed.body);
   if (phone) out.push(tryIt(pad, h - pad - 42, colW, 42));
   if (!phone) out.push(rect(pad + colW + 21, top + 14, 2, h - top - pad - 14, C.ember, 'opacity=".25"'));
   out.push(`<rect x="${edge / 2}" y="${edge / 2}" width="${w - edge}" height="${n(h - edge)}" rx="14" fill="none" stroke="${C.ember}" stroke-width="${edge}"/>`);
