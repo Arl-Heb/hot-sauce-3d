@@ -9,6 +9,8 @@ import { pickTier, Quality } from './ui/quality'
 import { makeScroll } from './ui/scroll'
 
 const root = document.documentElement, loader = document.getElementById('loader')!
+// The browser bar matches the yellow splash first, then the dark red opening
+const tint = () => document.querySelector('meta[name=theme-color]')!.setAttribute('content', '#64060a')
 const calm = matchMedia('(prefers-reduced-motion: reduce)')
 // With ?tier= in the address nothing adapts and nothing times out, so tests and
 // screenshots always come out the same
@@ -91,7 +93,7 @@ addEventListener('resize', () => {
 
 // If 3D doesn't work on this device, show a still picture instead
 function flat() {
-  root.classList.remove('live'); root.classList.add('flat')
+  root.classList.remove('live'); root.classList.add('flat'); tint()
   scroll.measure()
 }
 
@@ -113,8 +115,10 @@ async function start() {
       import('./three/stage'),
       Promise.race([document.fonts.load('100px "Holtwood One SC"'), new Promise((r) => setTimeout(r, 2500))]),
     ])
+    // Quick connections get at least one shake, otherwise the splash is just a flash
+    const shaken = new Promise((r) => setTimeout(r, calm.matches ? 0 : 900))
     const s = await createStage(canvas, { tier, onProgress: (k) => loader.style.setProperty('--k', String(k)) })
-    await s.warm()
+    await s.warm(); await shaken
     // Took too long and the still picture is already up, so clean up quietly
     if (gaveUp) { s.dispose(); throw new Error('Finished after giving up') }
     return s
@@ -137,7 +141,7 @@ async function start() {
     stage = s; quality = new Quality(BUDGET.steps); t = scroll.state.t
     s.setOut(scroll.state.out)
     s.render({ t, now: t, time, px: 0, py: 0, ...explore.live })
-    root.classList.remove('flat'); root.classList.add('live')
+    root.classList.remove('flat'); root.classList.add('live'); tint()
     scroll.measure(); poke()
     // Unpack the big photos early, otherwise the page stutters right as they appear
     document.querySelectorAll<HTMLImageElement>('#after img').forEach((i) => void i.decode().catch(() => {}))

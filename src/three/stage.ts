@@ -48,7 +48,7 @@ export async function createStage(canvas: HTMLCanvasElement, opts: { tier: Tier;
 
   let tex: Awaited<ReturnType<typeof loadTextures>>
   try {
-    tex = await loadTextures(Math.min(8, renderer.capabilities.getMaxAnisotropy()), opts.onProgress ?? (() => {}))
+    tex = await loadTextures(Math.min(8, renderer.capabilities.getMaxAnisotropy()), (k) => opts.onProgress?.(k * 0.6))
   } catch (e) { renderer.dispose(); throw e }
 
   const scene = new THREE.Scene()
@@ -318,8 +318,10 @@ export async function createStage(canvas: HTMLCanvasElement, opts: { tier: Tier;
   // Draw every scene once while the loading screen is still up. Otherwise the
   // graphics card sets things up the first time you scroll to them, and it hitches
   const warm = async () => {
-    for (const t of [0, 0.5, 1, 2, 3, 3.5, 4]) {
+    const stops = [0, 0.5, 1, 2, 3, 3.5, 4]
+    for (const [i, t] of stops.entries()) {
       render({ ...REST, t, now: t })
+      opts.onProgress?.(0.6 + (0.4 * (i + 1)) / stops.length)
       await new Promise((done) => setTimeout(done))
     }
   }
